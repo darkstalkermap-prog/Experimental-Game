@@ -178,15 +178,17 @@ export const RACE_PAINT = {
   },
 
   // ================================================================ Orcs
-  // a fanged maw: jaws gaping, long teeth up and down, the eyes slits above
+  // a fanged maw: a broad head with the mouth gaping dark, two great fangs down into it and two tusks up, slit eyes above. Few, big shapes: the
+  // old drawing's rows of small teeth ran together into a pale blot at the size of a lobby chip.
   maw(ctx, ink) {
-    ctx.beginPath(); ctx.moveTo(-44, -12); ctx.quadraticCurveTo(0, -46, 44, -12); ctx.lineTo(38, 2); ctx.quadraticCurveTo(0, -12, -38, 2); ctx.closePath(); ctx.fill();   // the upper jaw
-    ctx.beginPath(); ctx.moveTo(-40, 14); ctx.quadraticCurveTo(0, 0, 40, 14); ctx.lineTo(30, 34); ctx.quadraticCurveTo(0, 50, -30, 34); ctx.closePath(); ctx.fill();      // the lower jaw
-    for (const x of [-30, -16, 16, 30]) fillPath(ctx, [[x - 4, -2 - Math.abs(x) * 0.25], [x + 4, -2 - Math.abs(x) * 0.25], [x + 0.5, 14]]);   // the upper fangs
-    for (const x of [-22, 0, 22]) fillPath(ctx, [[x - 4, 10 - (x ? 0 : 3)], [x + 4, 10 - (x ? 0 : 3)], [x, -6]]);                              // the lower
-    for (const s of [-1, 1]) fillPath(ctx, [[s * 34, 18], [s * 42, 14], [s * 44, -12]]);                                                      // the tusks
+    ellipse(ctx, 0, 0, 46, 42);
+    const f = ctx.fillStyle;
     ctx.fillStyle = ink;
-    for (const s of [-1, 1]) fillPath(ctx, [[s * 8, -22], [s * 26, -30], [s * 24, -24], [s * 10, -18]]);
+    ctx.beginPath(); ctx.moveTo(-36, -4); ctx.quadraticCurveTo(0, -16, 36, -4); ctx.quadraticCurveTo(32, 32, 0, 36); ctx.quadraticCurveTo(-32, 32, -36, -4); ctx.fill();   // the mouth
+    for (const s of [-1, 1]) fillPath(ctx, [[s * 30, -28], [s * 8, -18], [s * 10, -12], [s * 28, -19]]);                                      // the eyes, slanted
+    ctx.fillStyle = f;
+    for (const s of [-1, 1]) fillPath(ctx, [[s * 26, -7], [s * 8, -10], [s * 15, 20]]);                                                        // the fangs
+    for (const s of [-1, 1]) fillPath(ctx, [[s * 28, 28], [s * 14, 33], [s * 25, 6]]);                                                          // the tusks
   },
   // two cleavers crossed, the broad blades up
   cleavers(ctx, ink) {
@@ -210,16 +212,18 @@ export const RACE_PAINT = {
     ctx.strokeStyle = ink; stroke(ctx, [[4, -38], [-4, -26], [6, -16], [0, -6]], 3.6);                             // the crack
     fillPath(ctx, [[2, -40], [12, -40], [4, -30]]);                                                                // the notch the blow left
   },
-  // a war-axe: one jagged crescent bit on a spiked haft
+  // a war-axe: one great fan-shaped bit, a bite out of its edge, on a thick spiked haft (bold enough to read on a lobby chip; the old toothed
+  // crescent on a thin haft read as a scrawl there)
   waraxe(ctx, ink) {
-    ctx.save(); ctx.rotate(0.22);
-    fillPath(ctx, [[-3.5, 50], [3.5, 50], [3.5, -36], [-3.5, -36]]);
-    fillPath(ctx, [[0, -54], [5, -36], [-5, -36]]);                                                                // the spike on top
-    ctx.beginPath(); ctx.moveTo(3, -30); ctx.lineTo(18, -36); ctx.lineTo(28, -44); ctx.lineTo(30, -32); ctx.lineTo(40, -30); ctx.lineTo(36, -18); ctx.lineTo(44, -8);
-    ctx.lineTo(36, 0); ctx.lineTo(40, 12); ctx.lineTo(28, 10); ctx.lineTo(24, 22); ctx.lineTo(16, 6); ctx.lineTo(3, 2); ctx.closePath(); ctx.fill();   // the bit, its edge in teeth
-    fillPath(ctx, [[-3, -24], [-16, -18], [-3, -12]]);                                                             // the back spike
-    for (const y of [20, 30]) fillPath(ctx, [[-6, y], [6, y], [6, y + 4], [-6, y + 4]]);                          // lashings
-    ctx.fillStyle = ink; disc(ctx, 16, -12, 3.6);
+    ctx.save(); ctx.translate(-8, 0); ctx.rotate(0.18);
+    fillPath(ctx, [[-5, 52], [5, 52], [5, -38], [-5, -38]]);                                                                     // the haft
+    fillPath(ctx, [[0, -54], [6, -38], [-6, -38]]);                                                                              // the spike on top
+    ctx.beginPath(); ctx.moveTo(4, -30); ctx.lineTo(36, -46); ctx.quadraticCurveTo(58, -12, 36, 22); ctx.lineTo(4, 8); ctx.closePath(); ctx.fill();   // the bit
+    fillPath(ctx, [[-4, -26], [-20, -18], [-4, -10]]);                                                                           // the back spike
+    const f = ctx.fillStyle;
+    ctx.fillStyle = ink;
+    fillPath(ctx, [[49, -16], [38, -11], [49, -5]]);                                                                             // the bite in the edge
+    ctx.fillStyle = f;
     ctx.restore();
   },
   // three claw slashes torn down across the field

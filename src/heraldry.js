@@ -27,9 +27,10 @@ export function flownArms(a, race, team = 0) {
   const r = isRaceId(race) ? race : 'human';
   return { sig: a.sig || raceDefaultSigil(r, team), div: a.div, tint: a.tint, bs: bannerStyleOf(a.bs, r) };
 }
-// the arms in words: "Lion on Per pale, Blue and Gold" (the house colour is not named)
-export function armsTitle(cos) {
-  const a = armsOf(cos), t = TINTS.find((x) => x.id === a.tint);
+// the arms in words: "Lion on Per pale, Blue and Gold" (the house colour is not named). With no sigil chosen a lord of another race flies one of his
+// race's own (flownArms), so that one is named, as the chip beside the name shows it.
+export function armsTitle(cos, race = 'human', team = 0) {
+  const a = flownArms(armsOf(cos), race, team), t = TINTS.find((x) => x.id === a.tint);
   return `${a.sig ? sigilName(a.sig) : 'House emblem'}${a.div === 'plain' ? (a.tint !== 'argent' ? ` in ${t.name}` : '') : ` on ${DIVISIONS.find((d) => d.id === a.div).name}, with ${t.name}`}`;
 }
 export const armsKey = (a) => `${a.sig}|${a.div}|${a.tint}|${a.bs || ''}`;
