@@ -1106,7 +1106,19 @@ Challenge only with at least as many of his men as foes within its 12 m, a Berse
 his men outnumber the foes and out of reach of the enemy's bows (one who leapt in at the clash was shot down by their archers in
 seconds), and leaps back to his lines when he is caught below 40%, or outnumbered, with foes on him. Before, a
 general went in with the first charge and fell alone among the enemy: Knights and Berserkers within 10 s of the clash.
-GENERALS_TABLE Each general has a temper that follows the army it bought: a balanced army is *steady*, a host of footmen
+Measured (`r14/X/tests/generals.js` in the test scratchpad: 8 one-against-one battles before and after, the classes in turn,
+Normal; seconds alive past the moment his army first struck, survivors, damage dealt):
+
+| General | Before: alive past the clash · survived · damage | After |
+| --- | --- | --- |
+| Knight | 10 s · 0 of 4 · 2475 | 38 s · 2 of 4 · 941 |
+| Berserker | 18 s · 0 of 4 · 3523 | 45 s · 2 of 4 · 2340 |
+| Cleric | 38 s · 3 of 4 · 2538 | 35 s · 0 of 4 · 2653 |
+| Mage | 21 s · 1 of 4 · 5395 | 34 s · 2 of 4 · 6310 |
+| Ranger | 38 s · 0 of 4 · 7369 | 43 s · 3 of 4 · 4249 |
+
+A general who falls now mostly falls with the last of his army (a one-against-one battle is over some 40 to 60 s after the clash);
+the melee generals trade some of their damage for it, and a player who goes for one still finds him behind his line. Each general has a temper that follows the army it bought: a balanced army is *steady*, a host of footmen
 *bold* (charges from further, never waits), a mass of bows an *archer's* general (waits on its hill longest), a horde of riders a
 *raider's*. Easy does none of the waiting, walls, flanking or picking: its infantry and riders charge the nearest army at once and its
 archers stay on their hill for the first 22 s (or until an enemy comes within 60 m), then come up behind the infantry, which is the old

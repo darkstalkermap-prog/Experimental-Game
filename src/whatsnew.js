@@ -8,7 +8,7 @@ export const UPDATES = [
     id: 24,
     title: 'Better for players',
     items: [
-      'War Mode\'s AI generals command instead of charging alone: each keeps a few steps behind his line, fights what breaks through to it, falls back behind his archers to mend when badly hurt, and uses his abilities with his men round him (a Knight\'s Challenge, a Berserker\'s Leap, which also carries him back to his lines when he is caught). GENERALS_NEWS',
+      'War Mode\'s AI generals command instead of charging alone: each keeps a few steps behind his line, fights what breaks through to it, falls back behind his archers to mend when badly hurt, and uses his abilities with his men round him (a Knight\'s Challenge, a Berserker\'s Leap, which also carries him back to his lines when he is caught). Knight and Berserker generals now last about 40 s past the clash instead of 10 to 20, and half of them see the battle out.',
       'War Mode: if the battle begins and you have bought nobody, your gold is spent on a balanced army for you instead of sending you in alone.',
       'Key reminders: Z (the Ultimate) is in the key line of Hero Mode and in the opening messages of every mode; the Controls sheet names every class\'s Q and R and which are aimed, and no longer says Z does nothing in Hero Mode. War Mode\'s army panel names your class\'s Ultimate and the Berserker\'s Whirlwind.',
       'The name of whoever is under your crosshair no longer covers the castle bar, Hero Mode\'s score or War Mode\'s top bar.',
