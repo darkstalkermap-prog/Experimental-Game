@@ -1580,6 +1580,9 @@ mock room API; testing the claude.ai integration itself requires an authenticate
 - Effects that stand round a hero (columns of light, the Frost Ward's dome: `src/groundfx.js`) fade within a couple of metres of the
   eye, so the hero who called them is not blinded from inside; everyone else sees them whole. The first-person kit's reflections
   keep their brightness but little of the sky's colour (`src/vmmat.js`): the sky map has no ground, and steel read as blue paint.
+- Marks that must show through the land (the King of the Hill's ring, an aim ring, War Mode's selection arrows and banner rings) are
+  drawn at a depth just behind the first-person kit's instead of with no depth test (`overWorld` in `src/aimring.js`): they still show
+  through grass, trunks, hills and walls, but no longer over your own shield and weapon (one shader variant more, no draw call).
 
 ## Current limits
 

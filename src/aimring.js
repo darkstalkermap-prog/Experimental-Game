@@ -6,6 +6,19 @@
 import * as THREE from 'three';
 import { CASTLE } from './config.js';
 import { CASTLE_SITES } from './physics.js';
+import { patchMaterial } from './shaderhook.js';
+
+// A mark that shows through the world (grass, trunks, hills, walls) but not through your own arms and weapon. Drawn with no depth test it
+// was laid over the first-person kit too: standing on the King of the Hill's ring, its band in your colour covered your shield. Instead it
+// is depth-tested at a depth just behind the kit's (vmmat.js squeezes the kit into the nearest tenth of the depth range), in front of all of
+// the world. One shader variant, shared by every mark that uses it.
+export function overWorld(mat) {
+  mat.depthTest = true;
+  mat.depthWrite = false;
+  return patchMaterial(mat, 'overworld', (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = -0.79 * gl_Position.w;');
+  });
+}
 
 export const SEG = 56;
 const GOOD = new THREE.Color(0x8fe88a);
@@ -83,7 +96,7 @@ export class AimRing {
       blending: THREE.AdditiveBlending, fog: false });
     const group = new THREE.Group();
     const set = { group, r: 0, rim: null, disc: null, wall: null, beam: null, rimMat: mat(0.85), discMat: mat(0.18), wallMat: mat(0.55), beamMat: mat(0.22) };
-    set.rimMat.depthTest = false;                       // the rim shows through grass, trunks and hills: you can always see where it will land
+    overWorld(set.rimMat);                              // the rim shows through grass, trunks and hills: you can always see where it will land
     set.wallMat.map = fade();
     set.rim = new THREE.Mesh(new THREE.BufferGeometry(), set.rimMat);
     set.disc = new THREE.Mesh(new THREE.BufferGeometry(), set.discMat);

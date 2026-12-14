@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { HILL, TEAM_COLORS } from './config.js';
 import { allied } from './teams.js';
 import { XP } from './heroes.js';
-import { band, curtain, fade, SEG } from './aimring.js';
+import { band, curtain, fade, SEG, overWorld } from './aimring.js';
 
 const NEUTRAL = new THREE.Color(0xb9c4d6);   // nobody's: a cool, pale steel
 const CLASH = new THREE.Color(0xff6a4a);
@@ -167,11 +167,9 @@ export class Hill {
       for (let i = 0; i < pos.count; i++) pos.setY(i, phys.terrainHeight(pos.getX(i), pos.getZ(i)) + lift);
       return geo;
     };
-    this.rimMat = mat(0.8);
-    this.rimMat.depthTest = false;
+    this.rimMat = overWorld(mat(0.8));   // (seen through the land, not through your own kit: aimring.js)
     this.discMat = mat(0.1);
-    this.arcMat = mat(0.9);
-    this.arcMat.depthTest = false;
+    this.arcMat = overWorld(mat(0.9));
     this.wallMat = mat(0.3);
     this.wallMat.map = fade();
     this.beamMat = mat(0.07);

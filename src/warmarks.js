@@ -11,6 +11,7 @@
 // Made once per world (a rematch on the same ground reuses them) and hidden whenever War Mode is not being fought on screen.
 import * as THREE from 'three';
 import { WAR, TEAM_CSS, UNIT_TYPES } from './config.js';
+import { overWorld } from './aimring.js';
 
 const GROUPS = ['inf', 'arch', 'cav'];
 export const GROUP_CSS = { inf: '#ffd84a', arch: '#7ee08c', cav: '#74c8ff' };
@@ -52,7 +53,7 @@ class Marks {
     // the arrowheads: a four-sided cone pointing down
     const cone = new THREE.ConeGeometry(0.3, 0.6, 4);
     cone.rotateX(Math.PI);
-    const selMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, depthTest: false, depthWrite: false, transparent: true, opacity: 0.95 });
+    const selMat = overWorld(new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, depthWrite: false, transparent: true, opacity: 0.95 }));   // (through the land, not your kit)
     this.sel = over(new THREE.InstancedMesh(cone, selMat, WAR.armyCap + 8), 20);
     this.sel.count = 0;
     this.sel.setColorAt(0, GROUP_HEX[0]);   // (a colour per arrow: its man's group)
@@ -61,7 +62,7 @@ class Marks {
     // the rings (three banners and the aim) and the banners' poles: instanced, a colour each
     const ring = new THREE.RingGeometry(1.6, 2.1, 32);
     ring.rotateX(-Math.PI / 2);
-    const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, depthTest: false, depthWrite: false, transparent: true, opacity: 0.8, side: THREE.DoubleSide });
+    const ringMat = overWorld(new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, depthWrite: false, transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
     this.rings = over(new THREE.InstancedMesh(ring, ringMat, 4), 19);
     this.rings.count = 0;
     for (let i = 0; i < 4; i++) this.rings.setColorAt(i, tmpC.set(i === 3 ? 0xfff2b0 : 0xffd34d));
