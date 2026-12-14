@@ -201,7 +201,7 @@ export class General {
     this.inf = { task: null, at: null, since: 0, foe: -1 };
     this.arch = { task: null, at: null, since: 0 };
     this.cav = { task: null, at: null, since: 0, mark: null };
-    this.lord = { task: null, at: null };
+    this.lord = { task: null, at: null, reach: 0, mend: false, pressT: 0 };
     this.threat = null;
   }
 
@@ -554,13 +554,19 @@ export class General {
     const h = this.f.hero, S = this.lord, I = body || c.I;
     if (!h || !h.alive) return;
     if (!body || body.n < 3) { this.lordAlone(); S.task = 'charge'; return; }
-    const hpf = h.hp / h.maxHp, L = LORD;
+    const hpf = h.hp / h.maxHp, L = LORD, clock = this.w.clock;
     if (!S.mend && hpf < L.low) S.mend = true;
     else if (S.mend && hpf > L.well) S.mend = false;
+    // outnumbered where he stands (his line broken, or the enemy through it): he falls back behind his archers for a while, whatever his health
+    // (a Knight who held his place in a line the enemy had overrun fell among a hundred and fifty of them)
+    const k = countRound(this.g, h, L.press);
+    if (k.fo >= L.pressMin && k.fo > k.fr * L.pressK) S.pressT = clock + L.pressFor;
+    const away = S.mend || S.pressT > clock;
+    h.warAway = away;   // (his kit leaps a Berserker out: lordkit.js)
     const A = c.A, rear = A.n >= 5 ? A : I;
     const contact = I.fight >= Math.max(2, I.n * 0.1) || this.inf.task === 'charge' || this.f.war.allIn;
     let back, reach;
-    if (S.mend) { back = (rear === A ? A.r * 0.6 : I.r) + L.mendBack; reach = 3; }
+    if (away) { back = (rear === A ? A.r * 0.6 : I.r) + L.mendBack; reach = 3; }
     else if (h.ranged) { back = I.r * 0.5 + L.bowBack; reach = h.range; }
     else if (contact) { back = Math.max(3, I.r * 0.3); reach = L.reach; }
     else { back = I.r * 0.4 + 4; reach = 5; }
@@ -570,7 +576,7 @@ export class General {
     let bx = s.x - I.x, bz = s.z - I.z;
     const bl = Math.hypot(bx, bz);
     if (bl > 10) { bx /= bl; bz /= bl; } else { bx = -c.dx; bz = -c.dz; }
-    const R = S.mend ? rear : I;
+    const R = away ? rear : I;
     const x = R.x + bx * back, z = R.z + bz * back;
     // (where he falls back to when caught: behind his archers)
     const rb = (rear === A ? A.r * 0.6 : I.r) + L.mendBack;
@@ -585,8 +591,23 @@ export class General {
 
 // how an AI general's lord keeps himself alive (General.lordOrders): below `low` of his health he falls back to mend until he has `well` of it again,
 // `mendBack` m behind his archers; in the fight he goes for foes within `reach` m of his place close behind his line; a Ranger lord stands `bowBack` m
-// behind it
-export const LORD = { low: 0.4, well: 0.75, mendBack: 14, reach: 9, bowBack: 10 };
+// behind it; outnumbered where he stands (more than pressK foes to each of his men within `press` m, pressMin foes at least) he falls back for pressFor s
+export const LORD = { low: 0.45, well: 0.75, mendBack: 14, reach: 9, bowBack: 10, press: 10, pressMin: 4, pressK: 1.5, pressFor: 5 };
+
+// his men and the foes within r m of lord h (one look a second for each general: General.lordOrders)
+const ROUND = { fo: 0, fr: 0, h: null, r: 0 };
+function roundOne(o) {
+  const R = ROUND, h = R.h;
+  if (o === h || !o.alive || o.isSiege || Math.hypot(o.pos.x - h.pos.x, o.pos.z - h.pos.z) > R.r) return;
+  if (allied(o.team, h.team)) R.fr++; else R.fo++;
+}
+function countRound(g, h, r) {
+  const R = ROUND;
+  R.fo = R.fr = 0; R.h = h; R.r = r;
+  g.grid.query(h.pos.x, h.pos.z, r, roundOne);
+  R.h = null;
+  return R;
+}
 
 // the group of house H nearest the group B (its middle), and how far: { G, d } with d the distance between their middles less H's group's spread
 function nearestGroup(H, B) {

@@ -1099,11 +1099,12 @@ a third army), and when the enemy is broken, or the time is nearly up, everybody
 line** (`lordOrders` in `src/wartactics.js`, `LORD`): he keeps a few steps behind the middle of his infantry (else his riders or
 archers) on its hill, on the march and in the charge, and once his men are at grips he stands close behind them and fights only
 what reaches him or is at grips with them beside him (9 m), not the army beyond; a Ranger general stands further back with her
-bow. Below 40% of his health he falls back behind his archers and mends there as a hero does (4 health a second after 8 s
-unhurt, the Cleric's faster) until he has 75% again. His abilities pick their fights (`src/lordkit.js`): a Knight calls a
+bow. Below 45% of his health he falls back behind his archers and mends there as a hero does (4 health a second after 8 s
+unhurt, the Cleric's faster) until he has 75% again; outnumbered where he stands (four foes or more, half as many again as his own
+men within 10 m: his line broken or overrun) he falls back there for 5 s whatever his health. His abilities pick their fights (`src/lordkit.js`): a Knight calls a
 Challenge only with at least as many of his men as foes within its 12 m, a Berserker leaps only with 70% of his health, where
 his men outnumber the foes and out of reach of the enemy's bows (one who leapt in at the clash was shot down by their archers in
-seconds), and leaps back to his lines when he is caught below 40% with foes on him. Before, a
+seconds), and leaps back to his lines when he is caught below 40%, or outnumbered, with foes on him. Before, a
 general went in with the first charge and fell alone among the enemy: Knights and Berserkers within 10 s of the clash.
 GENERALS_TABLE Each general has a temper that follows the army it bought: a balanced army is *steady*, a host of footmen
 *bold* (charges from further, never waits), a mass of bows an *archer's* general (waits on its hill longest), a horde of riders a

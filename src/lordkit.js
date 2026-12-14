@@ -426,7 +426,7 @@ export class LordKit {
         break;
       }
       case 'berserker': {
-        if (r && war && hpf < 0.4 && n.c5 >= 2 && this.leapOut()) break;
+        if (r && war && (hpf < 0.4 || u.warAway) && n.c5 >= 2 && this.leapOut()) break;
         if (r && hpf > (war ? 0.7 : 0.35) && !u.buffs.has('whirl') && this.leapIn(4 + need)) break;
         const o = q && execTarget(this, u);   // Execute: a foe in reach low enough to die of it, else a rival hero at hand
         if (o) { u.yaw = Math.atan2(o.pos.x - u.pos.x, o.pos.z - u.pos.z); this.cast('q', this.look()); }
