@@ -422,6 +422,7 @@ export class Unit {
         const wall = (this.warForm ? !!this.warForm.brace : fac.formation === 'shieldwall') && !this.ranged;
         engage = this.ranged ? this.range : wall ? 2.8 : 5;
         anchor = this.goal; leash = this.ranged ? this.range + 5 : wall ? 3 : 8;
+        if (d.reach) { engage = d.reach; leash = d.reach + 3; }   // (an AI general's lord behind his line: wartactics.js lordOrders)
         // a soldier sent up the hill fights anyone who sets foot inside it, and goes back to his place afterwards
         if (this.hillDuty && g.hill && g.objective === 'koth') { engage = Math.max(engage, HILL.radius + 4); anchor = g.hill.pos; leash = HILL.radius + 6; }
         break;

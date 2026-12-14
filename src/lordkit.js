@@ -47,6 +47,7 @@ export const BITE = {
   mend: [0.25, 0.35, 0.7],    // what his abilities heal of his own wounds, of a hero's (Healing Light, the Berserker's talents; his men are healed in full)
 };
 const THREAT = 50;      // (as far as LordAI.threat looks)
+const MEND = { after: 8, rate: 4 };   // War Mode: health a second a lord mends after this many seconds unhurt (a hero's, Player.update)
 const SCAN = 50;        // how far he looks around him (metres)
 const RANGER_LORD = { range: 34, cd: 1.5 };   // a Ranger lord's ordinary shots: reach and seconds between two (a lord's damage each)
 const LIFT_MAX = 12;    // (metres above the ground the snapshot can tell: a leap's arc)
@@ -128,7 +129,7 @@ export class LordKit {
     this.next = 1 + Math.random();
     this.round = g.round;
     this.readyAt = { q: -1, r: -1, s: -1 };
-    this.lastHp = u.hp; this.recent = 0;
+    this.lastHp = u.hp; this.recent = 0; this.hurtAt = -99;
     this.foes = []; this.dist = []; this.friends = [];
     this.n = { c3: 0, c5: 0, c8: 0, c12: 0, heroes8: 0, near: 1e9, heroNear: 1e9 };
     this.levelUp(true);
@@ -180,8 +181,11 @@ export class LordKit {
     rageTick(u, dt);   // (a Berserker lord's Rage and Whirlwind: berserker.js)
     const haste = u.buffs.get('haste');   // (his own Rally Cry: the soldier's own haste is what speeds his feet)
     if (haste) { u.hasteT = Math.max(u.hasteT, u.buffs.time('haste')); u.hasteMul = haste; }
-    if (u.hp < this.lastHp) this.recent += this.lastHp - u.hp;
+    if (u.hp < this.lastHp) { this.recent += this.lastHp - u.hp; this.hurtAt = g.time; }
     this.lastHp = u.hp;
+    // a War Mode general mends out of the fight as a hero does (Player: after MEND.after s unhurt), so a lord who falls back to his lines
+    // (wartactics.js lordOrders) comes back to the fight; in the war modes his castle's lords never did, and do not
+    if (g.war && u.alive && u.hp < u.maxHp && g.time - this.hurtAt > MEND.after) u.hp = Math.min(u.maxHp, u.hp + dt * MEND.rate * (this.mods().regen || 1));
     this.recent *= Math.pow(0.5, dt);   // (what he has taken lately: halves every second)
     if (u.leap) { this.fly(dt); return true; }
     if (u.dash) { this.run(dt); return true; }
@@ -407,18 +411,23 @@ export class LordKit {
     const t = u.target && u.target.alive ? u.target : null;
     const foe = t && !t.isStructure && !t.isSiege ? t : null;
     const gap = foe ? Math.hypot(foe.pos.x - u.pos.x, foe.pos.z - u.pos.z) - (foe.radius || 0.4) : Infinity;
-    const hpf = u.hp / u.maxHp, heavy = this.recent > u.maxHp * 0.12, need = this.need;
+    const hpf = u.hp / u.maxHp, heavy = this.recent > u.maxHp * 0.12, need = this.need, war = !!this.g.war;
+    // (War Mode: a general picks his fights. He calls foes onto himself only with his men round him to cut them down, leaps only where his men
+    // are, and leaps back to his lines when caught wounded among the enemy: wartactics.js lordOrders has him fall back to mend)
     switch (u.classId) {
       case 'knight': {
         // Challenge: on a knot of foes at hand, a rival hero close, or when pressed (they turn on him, and he takes half the damage)
-        if (r && hpf > 0.25 && (n.c8 >= 3 + need || n.heroNear < 6 || (heavy && n.c5 >= 2))) { this.cast('r', this.look()); break; }
+        // (War Mode: only with at least as many of his men as foes within its reach, who cut down those it draws onto him)
+        const dare = !war || (hpf > 0.55 && this.support(u.pos.x, u.pos.z, KNIGHT.dare.radius) >= this.countAt(u.pos.x, u.pos.z, KNIGHT.dare.radius));
+        if (r && hpf > 0.25 && dare && (n.c8 >= 3 + need || n.heroNear < 6 || (heavy && n.c5 >= 2))) { this.cast('r', this.look()); break; }
         // Shield Throw: at a rival hero or a knot of foes it can bounce through, with a clear line (knight.js)
         const o = q ? knightTossPick(this, u, need, 40) : null;
         if (o) this.cast('q', this.aimAt(o, KNIGHT.toss.speed, 1, V2));
         break;
       }
       case 'berserker': {
-        if (r && hpf > 0.35 && !u.buffs.has('whirl') && this.leapIn(4 + need)) break;
+        if (r && war && (hpf < 0.4 || u.warAway) && n.c5 >= 2 && this.leapOut()) break;
+        if (r && hpf > (war ? 0.7 : 0.35) && !u.buffs.has('whirl') && this.leapIn(4 + need)) break;
         const o = q && execTarget(this, u);   // Execute: a foe in reach low enough to die of it, else a rival hero at hand
         if (o) { u.yaw = Math.atan2(o.pos.x - u.pos.x, o.pos.z - u.pos.z); this.cast('q', this.look()); }
         break;
@@ -503,8 +512,39 @@ export class LordKit {
     const x = best.pos.x + (best.vel ? best.vel.x * T : 0), z = best.pos.z + (best.vel ? best.vel.z * T : 0);
     const plan = A.leapPlan(u, u.pos, V3.set(x, best.pos.y, z));
     if (!plan || Math.hypot(plan.to.x - x, plan.to.z - z) > LEAP.radius * 0.8) return false;   // (a wall in the way: he walks round)
+    // (a general leaps where his men are fighting and outnumber the foes, not alone into an army, and not under the enemy's bows: a lord who
+    // leapt in at the clash was shot down by their archers in seconds)
+    if (this.g.war && (this.support(plan.to.x, plan.to.z, 8) < Math.max(5, this.countAt(plan.to.x, plan.to.z, 8)) || this.bowsAt(plan.to.x, plan.to.z, 46) >= 6)) return false;
     u.yaw = Math.atan2(x - u.pos.x, z - u.pos.z);
     return this.cast('r', this.look(), plan.to.clone());
+  }
+
+  // War Mode, caught wounded among the enemy: leap back towards his lines (warRear, where wartactics.js lordOrders has him fall back to)
+  leapOut() {
+    const u = this.u, at = u.warRear;
+    if (!at) return false;
+    const dx = at.x - u.pos.x, dz = at.z - u.pos.z, l = Math.hypot(dx, dz);
+    if (l < 8) return false;
+    const k = Math.min(1, (LEAP.range - 2) / l);
+    const plan = this.g.abilities.leapPlan(u, u.pos, V3.set(u.pos.x + dx * k, u.pos.y, u.pos.z + dz * k));
+    if (!plan) return false;
+    u.yaw = Math.atan2(dx, dz);
+    return this.cast('r', this.look(), plan.to.clone());
+  }
+
+  // foes with bows (archers, a Ranger) within r m of a point, of those he sees
+  bowsAt(x, z, r) {
+    let c = 0;
+    for (const o of this.foes) if (o.ranged && Math.hypot(o.pos.x - x, o.pos.z - z) < r) c++;
+    return c;
+  }
+
+  // his own men (not engines) within r m of a point
+  support(x, z, r) {
+    const u = this.u;
+    let n = 0;
+    this.g.grid.query(x, z, r, (o) => { if (o !== u && o.alive && !o.isSiege && allied(o.team, u.team) && Math.hypot(o.pos.x - x, o.pos.z - z) < r) n++; });
+    return n;
   }
 
   // Sniper Shot (a talent): a far rival hero above all, else a giant, a boss or an engine's crew, 22 m off and more, with a clear line

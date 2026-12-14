@@ -428,8 +428,12 @@
   #away h4 small { font-family: 'EB Garamond', Georgia, serif; font-size: 14px; color: var(--parch); opacity: 0.8; }
   #away ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 16px; }
   #away li i { font-style: normal; display: inline-block; width: 26px; }
-  #target { position: absolute; left: 50%; top: 116px; transform: translateX(-50%); width: 240px; text-align: center; }
-  #targetName { font-family: Cinzel, serif; font-size: 14px; text-shadow: 0 1px 3px #000; }
+  #target { position: absolute; left: 50%; top: 116px; transform: translateX(-50%); width: max-content; min-width: 240px; text-align: center; }
+  /* (under the panel above it: Hero Mode's score and War Mode's bar are taller than the war modes' #top, and the castle bar takes the same spot) */
+  #hud.hero #target { top: 140px; }
+  #hud.war #target { top: 128px; }
+  #hud:has(#castleBar.on) #target { top: 210px; }
+  #targetName { font-family: Cinzel, serif; font-size: 14px; text-shadow: 0 1px 3px #000; white-space: nowrap; }   /* (one line: a long name wrapped over itself) */
   #target .bar { height: 6px; }
   #targetFill { position: absolute; inset: 0; }
   #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 50%, rgba(160,0,0,0.85)); opacity: 0; }
@@ -1041,8 +1045,8 @@
       <b>Left click</b><span>Swing your sword (hold to keep swinging) · hold and release to shoot the bow</span>
       <b>Right click</b><span>Block with your shield: stops blows from the front; just in time parries (a Knight's blocks fill his Wrath: full, his next swing is a shockwave) · aim bow · Berserker: with Rage, hold to Whirlwind instead · Ranger with the Sniper Shot talent: raise the scope, click to loose</span>
       <b>1 / 2 / wheel</b><span>Sword &amp; shield / bow</span>
-      <b>Q</b><span>Class ability: attack</span>
-      <b>R</b><span>Class ability: mostly a defence (some are aimed: hold to place the circle, let go: the Ranger's Hunting Hawk; the Cavalier's Lance Charge, R again reins in)</span>
+      <b>Q</b><span>Class ability: Shield Throw, Execute, Explosive Arrow (held: drawn, then loosed), Fireball, Smite, Sweeping Strike</span>
+      <b>R</b><span>Class ability: Challenge, Leap, Hunting Hawk, Frost Ward, Healing Light, Lance Charge. Aimed ones (Leap, Hunting Hawk, Lance Charge): hold R to see where, let go to go; Q or Esc calls it off, R again reins a charge in</span>
       <b>Z</b><span>Ultimate: your class's great ability, once its ring is full. It charges as you fight (damage dealt and taken, health restored), not on a timer, and is kept when you fall. Aimed ones (the Mage's Meteor, the Cavalier's Call the Charge, the Ranger's Rain of Fire): hold to place the circle, let go to cast</span>
       <b>H</b><span>Healing draught</span>
       <b>E</b><span>Gate lever · take over an empty siege engine · mount / call your horse</span>
@@ -1101,8 +1105,8 @@
       <b>Your side</b><span>Three heroes against three, out of one castle each: you and two bot heroes (Blue) against three bot heroes (Red)</span>
       <b>The armies</b><span>Both castles send a wave every 30 s by themselves, each round tougher. No gold, no shop, no army, no orders</span>
       <b>B or N</b><span>Talents, the only panel there is (press again to close)</span>
-      <b>Switched off</b><span>O, F1-F4, Z, X, V, T, Y, G, F, K and changing class do nothing in this mode (Enter is Ready, as in the war modes)</span>
-      <b>Still yours</b><span>Move, strike, guard, bow, Q / R, H, E, C, climbing, M (map) and pings</span>
+      <b>Switched off</b><span>O, F1-F4, X, V, T, Y, G, F, K and changing class do nothing in this mode (Enter is Ready, as in the war modes)</span>
+      <b>Still yours</b><span>Move, strike, guard, bow, Q / R, the Ultimate (Z), H, E, C, climbing, M (map) and pings</span>
       <b>Fountain</b><span>Near your own keep you mend quickly; a fallen hero rises there after a few seconds</span>
       <b>Tab</b><span>The score and the six heroes: class, level, kills, deaths</span>
       <b>Winning</b><span>First to 25 hero kills, destroy the enemy keep, or the most hero kills in 20 minutes; a fallen keep ends any of them</span>
