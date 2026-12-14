@@ -1574,6 +1574,12 @@ mock room API; testing the claude.ai integration itself requires an authenticate
   is a light layer that starts past 20 m; texture filtering is 4x anisotropic at Low, 8x at Medium and the GPU's most (16x) at High and Ultra
   (`src/aniso.js`); Medium draws up to 1.5 and High up to 2 device pixels per CSS pixel, so 125 %, 150 % and 2x screens get their own resolution.
 - Sun shadows read five samples of the soft filter where a pixel is clearly in light or shadow, and all of them only near a shadow edge.
+- The ground's broad relief (the hillsides' tussocks, the mountains' plates and gullies, the canopy's crowns, `src/terrainmat.js`
+  MACRO_BIAS) is read a couple of mips softer than its colour, and a slope turned away from the sun takes no relief at all: at full
+  strength those layers tipped single pixels toward the sun, and a far mountainside in its own shade crawled with sunny stripes.
+- Effects that stand round a hero (columns of light, the Frost Ward's dome: `src/groundfx.js`) fade within a couple of metres of the
+  eye, so the hero who called them is not blinded from inside; everyone else sees them whole. The first-person kit's reflections
+  keep their brightness but little of the sky's colour (`src/vmmat.js`): the sky map has no ground, and steel read as blue paint.
 
 ## Current limits
 
