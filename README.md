@@ -952,7 +952,7 @@ comes 5 minutes before): then it is decided as the timed mode is, on hero kills,
 
 **Controls.** **B** or **N** open the **Talents** panel and nothing else: the shop with only its Talents tab, no gold and no
 other tabs. In single player the world waits while it is open, and closing it gives the mouse back as usual. **O**, **F1-F4**,
-**Z**, **X**, **V**, **T**, **Y**, **G**, **F** and the class switch do nothing, and the key hints and the Controls sheet leave
+**X**, **V**, **T**, **Y**, **G**, **F** and the class switch do nothing (**Z**, the Ultimate, works as everywhere), and the key hints and the Controls sheet leave
 them out and list the Hero Game Mode keys. **M** (the map), pings, **Tab** and **Esc** work as usual, and **Enter** is Ready:
 the 30 seconds before the first round can be skipped like the war modes' minute. There is nothing to concede here (a keep that
 falls ends the match) and the Short / Standard length does not apply.
@@ -1029,6 +1029,9 @@ the top and in the army panel. When it runs out, or as soon as every player has 
 and is fought to the end: the **last army standing wins** (allies win together). Heroes fight in it and do not rise again
 once they fall (the camera then circles the battle, and a lord whose army is gone may concede from the game menu). A fight
 still going after six minutes is decided on the worth of what each side has left. Nobody can be hurt during the build.
+A lord who has bought nobody when the battle begins (a new player who pressed Ready before finding the army panel) is not sent
+alone against hundreds: his gold buys a balanced army as an AI general's would, and a message says so (`autoArmy` in
+`src/warmode.js`).
 
 **The army panel** (open during the build over the hero's own view; B closes it to walk among your soldiers and opens it again)
 sells soldiers for gold (30,000 to start; the AI generals get more or less with the difficulty). Each type has a cap that falls
@@ -1092,8 +1095,16 @@ band comes for them. The cavalry waits beside the infantry for a mark worth the 
 struck from the side (no shield guards it there), or its archers out in the open near the fight; it rides round to the mark's flank, then
 charges it; it meets riders at grips with our line and bands that come for our archers; cut down to a third, it rides back to gather.
 A general fights the army at its throat, else the nearest (Normal and Hard: the weakest for the distance, or one already at grips with
-a third army), and when the enemy is broken, or the time is nearly up, everybody charges. The AI lord stays a few steps behind his
-infantry and charges with it. Each general has a temper that follows the army it bought: a balanced army is *steady*, a host of footmen
+a third army), and when the enemy is broken, or the time is nearly up, everybody charges. **The AI lord commands from behind his
+line** (`lordOrders` in `src/wartactics.js`, `LORD`): he keeps a few steps behind the middle of his infantry (else his riders or
+archers) on its hill, on the march and in the charge, and once his men are at grips he stands close behind them and fights only
+what reaches him or is at grips with them beside him (9 m), not the army beyond; a Ranger general stands further back with her
+bow. Below 40% of his health he falls back behind his archers and mends there as a hero does (4 health a second after 8 s
+unhurt, the Cleric's faster) until he has 75% again. His abilities pick their fights (`src/lordkit.js`): a Knight calls a
+Challenge only with at least as many of his men as foes within its 12 m, a Berserker leaps only where four of his men are
+fighting and with 60% of his health, and leaps back to his lines when he is caught below 40% with foes on him. Before, a
+general went in with the first charge and fell alone among the enemy: Knights and Berserkers within 10 s of the clash.
+GENERALS_TABLE Each general has a temper that follows the army it bought: a balanced army is *steady*, a host of footmen
 *bold* (charges from further, never waits), a mass of bows an *archer's* general (waits on its hill longest), a horde of riders a
 *raider's*. Easy does none of the waiting, walls, flanking or picking: its infantry and riders charge the nearest army at once and its
 archers stay on their hill for the first 22 s (or until an enemy comes within 60 m), then come up behind the infantry, which is the old
@@ -1337,7 +1348,7 @@ Cinzel for names and buttons, Garamond for what you read. Long explanations sit 
 | Esc | Game menu: resume, options, controls, quit (closes the shop or a panel first) |
 
 In **Hero Game Mode** (below) only some of these work: B and N both open the Talents panel (and nothing else), and O, F1-F4,
-Z, X, V, T, Y, G, F and K do nothing (Enter is still Ready).
+X, V, T, Y, G, F and K do nothing (Enter is still Ready; Z is the Ultimate as everywhere).
 
 In **War Mode** B is the army panel (in the build), N the Talents panel, 1 / 2 / 3 / 4 choose infantry, archers, cavalry or
 everyone on the command bar, F1 / F2 / F3 / F4 order them to move where you look, follow you, charge or hold, T / G advance or fall

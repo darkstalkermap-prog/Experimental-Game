@@ -1006,7 +1006,7 @@ export class UI {
     this.heroSeen = h;
     for (const id of ['hud', 'shop', 'scoreboard', 'controls']) $(id).classList.toggle('hero', !!h);
     if (this.hintHtml === undefined) { this.hintHtml = $('hint').innerHTML; this.clsHintText = $('clsHint').textContent; }
-    $('hint').innerHTML = h ? 'Esc: menu · N: talents · M: map · Q / R: abilities · C:&nbsp;duck · Tab: scores' : this.hintHtml;
+    $('hint').innerHTML = h ? 'Esc: menu · N: talents · M: map · Q / R: abilities · Z: Ultimate · C:&nbsp;duck · Tab: scores' : this.hintHtml;
     $('clsHint').textContent = h ? ' · N → Talents' : this.clsHintText;
     this.heroHtml = '';
     this.heroBars = {};
@@ -1021,7 +1021,7 @@ export class UI {
     $('heroTop').querySelector('.hside.r .hn b').textContent = sideName(h, 1);
     if (g.state === 'playing') {   // (instead of the war modes' "Prepare for battle")
       const prep = h.prepLeft > 0 ? h.prepLeft : g.phaseT;
-      this.banner('Hero Game Mode', `${heroGoal(h)}. The armies march in ${clock(prep)} and every ${WAVES.interval} seconds after. N: talents · M: map · Q / R: abilities · Enter: ready, start now.`);
+      this.banner('Hero Game Mode', `${heroGoal(h)}. The armies march in ${clock(prep)} and every ${WAVES.interval} seconds after. N: talents · M: map · Q / R: abilities · Z: Ultimate · Enter: ready, start now.`);
     }
   }
 

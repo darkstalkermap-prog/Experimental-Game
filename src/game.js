@@ -352,7 +352,7 @@ export class Game {
       this.court.begin();
       this.court.onHeroHit = (d, amount) => this.ui.damagePop(d, amount);
       this.audio.play('horn');
-      this.ui.banner('Practice courtyard', 'Hit the dummies and read what you do to them. P: the practice panel (hero class, level, talents, soldiers by rank and tier, dummies) · Q / R: your abilities.');
+      this.ui.banner('Practice courtyard', 'Hit the dummies and read what you do to them. P: the practice panel (hero class, level, talents, soldiers by rank and tier, dummies) · Q / R: your abilities · Z: your Ultimate.');
       return;
     }
     this.audio.play('horn');
@@ -364,7 +364,7 @@ export class Game {
     }
     if (this.special) { this.ui.banner('Stonecleft Hold', this.special.banner(this.phaseT) + twistLine(this)); return; }
     const hillLine = this.objective === 'koth' ? ` Hold the hill in the middle of the map for ${clock(HILL.target)} and you win outright (Y: send your army up there).` : '';
-    this.ui.banner(this.objective === 'koth' ? 'King of the Hill' : 'Prepare for battle', `The first armies march in ${clock(this.phaseT)}, so buy and upgrade now. After that a new army leaves every castle every ${Math.round(WAVES.interval * mods.mul('waveGap'))} seconds.${hillLine}${this.timeLimit ? ` A short war: at ${clock(this.timeLimit)} the strongest house wins.` : ''} B: shop and roster · M: map · Q / R: your abilities · Enter: ready, start now.${twistLine(this)}`);
+    this.ui.banner(this.objective === 'koth' ? 'King of the Hill' : 'Prepare for battle', `The first armies march in ${clock(this.phaseT)}, so buy and upgrade now. After that a new army leaves every castle every ${Math.round(WAVES.interval * mods.mul('waveGap'))} seconds.${hillLine}${this.timeLimit ? ` A short war: at ${clock(this.timeLimit)} the strongest house wins.` : ''} B: shop and roster · M: map · Q / R: your abilities · Z: your Ultimate, once its ring fills · Enter: ready, start now.${twistLine(this)}`);
   }
 
   // Compile the shaders for effects that appear later (spells, arrows, bolts) now, so their first

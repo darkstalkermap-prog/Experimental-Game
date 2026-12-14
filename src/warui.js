@@ -3,7 +3,7 @@
 // and G or a click give it an order, F or a click its formation; the chosen soldiers are marked in the world: warmarks.js), the cameras (your hero's own eyes from the first moment, the army panel open over them; the view over the battle once your hero has
 // fallen) and the end screen's section. N opens the Talents panel (the shop with only its Talents tab, as in Hero Mode). The rules are in warmode.js; this file only
 // shows them and passes on clicks.
-import { WAR, TEAM_CSS, UNIT_TYPES, clock } from './config.js';
+import { WAR, TEAM_CSS, UNIT_TYPES, ULT, clock } from './config.js';
 import { CLASSES, CLASS_IDS } from './classes.js';
 import { pressReady, readyView, offerFor } from './flow.js';
 import { registerEndSection, onMatchEnd } from './endscreen.js';
@@ -28,6 +28,8 @@ const FOE_KEYS = ['5', '6', '7'];
 // the orders the bar gives in the build: they are the battle plan (warmode.js BUILD_ORDERS)
 const BUILD_OK = { hold: 1, charge: 1, forward: 1, follow: 1, attack: 1 };
 const groupOfUnit = (u) => (u.isGiant ? 'inf' : UNIT_TYPES[u.type].kind === 'archer' ? 'arch' : UNIT_TYPES[u.type].kind === 'cavalry' ? 'cav' : 'inf');
+// the army panel's line on the hero class: every key of it (Q, R, the Berserker's held right button, the Ultimate) and the passive
+const heroLine = (c) => `${c.name}: ${c.q.name} (Q), ${c.r.name} (R)${c.hold ? `, ${c.hold.name} (${c.hold.key})` : ''}${c.u ? `, Ultimate ${c.u.name} (${ULT.keyName})` : ''}. ${c.passive || ''}`;
 // the army each lord led last time, per format (Repeat last army): { counts: { type: n }, preset, plan }
 const lastKey = (fmt) => 'cw-warlast-' + fmt;
 function loadLast(fmt) {
@@ -594,7 +596,7 @@ export class WarUI {
     const cls = g.player.classId;
     for (const b of el.heroes) if (b.classList.contains('active') !== (b.dataset.cls === cls)) b.classList.toggle('active', b.dataset.cls === cls);
     const hc = CLASSES[cls];
-    set('hd', el.heroDesc, hc ? `${hc.name}: ${hc.q.name} (Q) and ${hc.r.name} (R). ${hc.passive || ''}` : '');
+    set('hd', el.heroDesc, hc ? heroLine(hc) : '');
     for (const b of el.presets) b.classList.toggle('active', b.dataset.preset === f.war.preset);
     set('pd', el.presetDesc, WAR.presets[f.war.preset].desc);
     for (const b of el.plans) b.classList.toggle('active', f.war.plan[b.dataset.plan] === b.dataset.o);

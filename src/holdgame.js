@@ -97,7 +97,7 @@ export class HoldBattle {
 
   // the opening banner's words
   banner(prep) {
-    return `You alone hold the gorge against three allied lords. Their armies march in ${clock(prep)}: buy and upgrade now. Win by breaking all three of their keeps, or hold your keep for ${clock(this.hold)} once the first armies march. If your keep falls, the hold is lost. B: shop · M: map · Q / R: abilities · Enter: ready.`;
+    return `You alone hold the gorge against three allied lords. Their armies march in ${clock(prep)}: buy and upgrade now. Win by breaking all three of their keeps, or hold your keep for ${clock(this.hold)} once the first armies march. If your keep falls, the hold is lost. B: shop · M: map · Q / R: abilities · Z: Ultimate · Enter: ready.`;
   }
 
   // Is this house one of the three lords (for the end screen and the map)?

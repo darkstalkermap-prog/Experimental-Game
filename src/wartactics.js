@@ -223,7 +223,7 @@ export class General {
 
   // every frame of the battle (warmode.js update); the looks come every L.every seconds
   update(dt) {
-    if (this.f.war.allIn || this.f.eliminated) return;
+    if (this.f.eliminated) return;
     this.t -= dt;
     if (this.t > 0) return;
     this.t = this.L.every;
@@ -254,14 +254,19 @@ export class General {
       gap: (G) => (G.n ? gapTo(E, G) : Infinity),   // (between that group of ours and the enemy's nearest, front to front)
       rush: eA.worth > Math.max(A.worth * 1.4, E.worth * 0.18),   // (the enemy's archers would shoot us to pieces while we wait: go at them)
     };
-    // all in: the enemy is broken, only its lord is left, or the time is nearly up: everybody charges, and there is nothing more to plan
-    if (!E.n || (E.worth < me.worth * 0.25 && E.n < 40) || w.clock > WAR.fightLimit - 45) { this.allIn(me); return; }
+    // all in: the enemy is broken, only its lord is left, or the time is nearly up: everybody charges, and there is nothing more to plan but where
+    // the lord stands
+    if (this.f.war.allIn || !E.n || (E.worth < me.worth * 0.25 && E.n < 40) || w.clock > WAR.fightLimit - 45) {
+      if (!this.f.war.allIn) this.allIn(me);
+      this.lordOrders(c, body);
+      return;
+    }
     this.choosePosture(c);
     this.threat = this.L.flank ? this.archerThreat(c) : null;
     this.infantry(c);
     this.archers(c);
     this.cavalry(c);
-    this.lordOrders(c);
+    this.lordOrders(c, body);
   }
 
   // ---- the foe ----
@@ -332,14 +337,13 @@ export class General {
   allIn(me) {
     const f = this.f;
     for (const k of GROUP_KEYS) if (me.groups[k].n) this.chargeGroup(k, me.groups[k], -1);
-    if (f.hero && f.hero.alive) { f.hero.foeTeam = -1; f.hero.setOrder('charge'); }
-    f.war.allIn = true;
+    f.war.allIn = true;   // (the lord goes in behind them: lordOrders)
   }
 
   // no soldier left: the lord fights on by himself
   lordAlone() {
     const h = this.f.hero;
-    if (h && h.alive && h.order !== 'charge') h.setOrder('charge');
+    if (h && h.alive && h.order !== 'charge') { h.warRear = null; h.setOrder('charge'); }
   }
 
   // a share of group k standing in its places (a bound reached)
@@ -539,17 +543,50 @@ export class General {
     return best;
   }
 
-  // the lord: with his infantry, a few steps behind its middle; he charges when it does
-  lordOrders(c) {
-    const h = this.f.hero, S = this.lord, I = c.I;
+  // The lord: a commander, not a raider (he went in with the first charge and fell alone among three hundred within half a minute of the clash).
+  // He keeps a few steps behind the middle of the body of his army (its infantry, else its riders or archers) wherever it goes, on its hill, on
+  // the march and in the charge, facing the enemy; once his men are at grips he stands close behind them and fights what breaks through to him
+  // or is at grips with them beside him (LORD.reach), not the army beyond. Wounded (below LORD.low of his health) he falls back behind his
+  // archers until he is well again (LORD.well: a lord in War Mode mends out of the fight as a hero does, lordkit.js); a Ranger lord stands back
+  // with her bow. With fewer than a handful of men left he fights on by himself (lordAlone). Where he falls back to is on him (warRear): his
+  // kit leaps or runs there when he is caught (lordkit.js).
+  lordOrders(c, body) {
+    const h = this.f.hero, S = this.lord, I = body || c.I;
     if (!h || !h.alive) return;
-    if (this.inf.task === 'charge' || I.n < 5) { if (S.task !== 'charge') { S.task = 'charge'; h.foeTeam = this.foe; h.foeNear = 20; h.setOrder('charge'); } return; }
-    const x = I.x - c.dx * (I.r * 0.4 + 4), z = I.z - c.dz * (I.r * 0.4 + 4);
-    if (S.task === 'hold' && S.at && Math.hypot(S.at.x - x, S.at.z - z) < 6) return;
+    if (!body || body.n < 3) { this.lordAlone(); S.task = 'charge'; return; }
+    const hpf = h.hp / h.maxHp, L = LORD;
+    if (!S.mend && hpf < L.low) S.mend = true;
+    else if (S.mend && hpf > L.well) S.mend = false;
+    const A = c.A, rear = A.n >= 5 ? A : I;
+    const contact = I.fight >= Math.max(2, I.n * 0.1) || this.inf.task === 'charge' || this.f.war.allIn;
+    let back, reach;
+    if (S.mend) { back = (rear === A ? A.r * 0.6 : I.r) + L.mendBack; reach = 3; }
+    else if (h.ranged) { back = I.r * 0.5 + L.bowBack; reach = h.range; }
+    else if (contact) { back = Math.max(3, I.r * 0.3); reach = L.reach; }
+    else { back = I.r * 0.4 + 4; reach = 5; }
+    // (behind: towards his army's own hill once it has marched off it; the way to the nearest enemy group turns about in a melee, where the two
+    // armies' middles meet, and would put him on the far side of the fight)
+    const s = this.f.war.spot;
+    let bx = s.x - I.x, bz = s.z - I.z;
+    const bl = Math.hypot(bx, bz);
+    if (bl > 10) { bx /= bl; bz /= bl; } else { bx = -c.dx; bz = -c.dz; }
+    const R = S.mend ? rear : I;
+    const x = R.x + bx * back, z = R.z + bz * back;
+    // (where he falls back to when caught: behind his archers)
+    const rb = (rear === A ? A.r * 0.6 : I.r) + L.mendBack;
+    h.warRear = h.warRear || { x: 0, z: 0 };
+    h.warRear.x = rear.x + bx * rb; h.warRear.z = rear.z + bz * rb;
+    if (S.task === 'hold' && S.at && S.reach === reach && Math.hypot(S.at.x - x, S.at.z - z) < 4) return;
     this.w.holdAt(this.f, h, x, z, 0, c.yaw);
-    S.task = 'hold'; S.at = { x, z };
+    h.orderData.reach = reach;   // (units.js: how far from his place he goes for a foe)
+    S.task = 'hold'; S.at = { x, z }; S.reach = reach;
   }
 }
+
+// how an AI general's lord keeps himself alive (General.lordOrders): below `low` of his health he falls back to mend until he has `well` of it again,
+// `mendBack` m behind his archers; in the fight he goes for foes within `reach` m of his place close behind his line; a Ranger lord stands `bowBack` m
+// behind it
+export const LORD = { low: 0.4, well: 0.75, mendBack: 14, reach: 9, bowBack: 10 };
 
 // the group of house H nearest the group B (its middle), and how far: { G, d } with d the distance between their middles less H's group's spread
 function nearestGroup(H, B) {

@@ -705,6 +705,7 @@ export class WarMode {
 
   startFight() {
     const g = this.g;
+    for (const f of g.factions) if (f.war && f.isPlayer && !f.eliminated) this.autoArmy(f);
     this.fighting = true;
     this.clock = 0;
     this.picture.update();   // (what each house mustered, and where)
@@ -791,6 +792,19 @@ export class WarMode {
     if (!this.fighting && !f.eliminated) { this.spawnLord(f); this.aiBuy(f); return; }
     f.war.general = new General(this, f, 'steady', this.g.difficultyName);
     f.war.general.adopt();   // (what the lord had begun goes on: a charge stays a charge)
+  }
+
+  // A lord who bought nobody (a new player who pressed Ready, or let the timer run out, before he found the army panel) is not sent alone against
+  // hundreds: his purse buys a balanced army as a general's would (STYLES[0], the rest in footmen), in his formation and plan, and he is told.
+  autoArmy(f) {
+    if (this.armyOf(f.team).length || f.gold < WAR.gold * 0.5) return;
+    const purse = f.gold, style = STYLES[0];
+    for (const t of WAR_TYPES) {
+      let n = style[t] ? Math.floor((purse * style[t]) / WAR.units[t].cost) : 0;
+      while (n > 0) { const made = this.buy(f.team, t, Math.min(50, n)); if (!made) break; n -= made; }
+    }
+    for (const t of ['swordsman', 'spearman', 'archer']) while (!this.buyBlock(f, t)) this.buy(f.team, t, 50);
+    this.g.announce((t) => (t === f.team ? 'You bought no soldiers, so your gold was spent on a balanced army for you. Next time: B opens the army panel.' : ''), f.team, f.team);
   }
 
   // an AI general's army: a style, a formation, the purse spent down to the last coins; and the general (wartactics.js), whose temper follows the style
