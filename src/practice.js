@@ -6,6 +6,7 @@
 // panel that drives all this is practiceui.js; the game itself only knows `game.practice` (no waves, no rival lords, no
 // win or loss) and `game.court`.
 import * as THREE from 'three';
+import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { PRACTICE, UNIT_TYPES, RANKS, PLAYER, practiceSite } from './config.js';
 import { materials, box, shadowed } from './materials.js';
 import { Unit } from './units.js';
@@ -43,9 +44,13 @@ const DUMMY_LOOK = [
 ];
 
 // A training post with a body on it. The armour tier shows in what the body is made of. Faces +z.
+// (each dummy was fourteen meshes, each drawn again into the shadow map: sixteen of them cost about 450 draw calls, more than a whole battle.
+// The parts that rock together are merged into one mesh per material, and the materials are shared, so a dummy is a handful of draws.)
+const bodyMats = [];
+let ringMat = null;
 function buildDummyModel(tier) {
   const M = materials(), look = DUMMY_LOOK[tier];
-  const body = new THREE.MeshStandardMaterial({ color: look.body, roughness: look.rough, metalness: look.metal, flatShading: tier === 0 });
+  const body = bodyMats[tier] || (bodyMats[tier] = new THREE.MeshStandardMaterial({ color: look.body, roughness: look.rough, metalness: look.metal, flatShading: tier === 0 }));
   const trim = tier >= 3 ? M.gold : M.iron;
   const root = new THREE.Group(), tilt = new THREE.Group();
   root.add(tilt);
@@ -66,13 +71,42 @@ function buildDummyModel(tier) {
   if (tier >= 2) add(new THREE.CylinderGeometry(0.19, 0.19, 0.08, 12), trim, 0, 1.96, 0);                 // helm band
   if (tier >= 3) { const plume = add(new THREE.ConeGeometry(0.06, 0.34, 6), M.team[1], 0, 2.2, 0); plume.rotation.x = -0.25; }
   if (tier === 4) { const sh = add(new THREE.BoxGeometry(0.46, 0.7, 0.07), body, -0.55, 1.2, 0.18); sh.rotation.y = 0.35; }   // a tower shield
-  // the target on the chest: red and white rings
+  // the target on the chest: red and white rings (one material: each ring carries its colour in its vertices)
+  if (!ringMat) ringMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, vertexColors: true });
+  const col = new THREE.Color();
   for (const [r, c] of [[0.2, 0xb52a1e], [0.14, 0xefe6cc], [0.08, 0xb52a1e]]) {
-    const d = add(new THREE.CylinderGeometry(r, r, 0.012, 16), new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 }), 0, 1.32, 0.255 + (r < 0.1 ? 0.012 : r < 0.15 ? 0.006 : 0));
+    const geo = new THREE.CylinderGeometry(r, r, 0.012, 16);
+    col.setHex(c);   // (the same colour a material's colour would be: both are converted to linear the same way)
+    const n = geo.attributes.position.count, rgb = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { rgb[i * 3] = col.r; rgb[i * 3 + 1] = col.g; rgb[i * 3 + 2] = col.b; }
+    geo.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
+    const d = add(geo, ringMat, 0, 1.32, 0.255 + (r < 0.1 ? 0.012 : r < 0.15 ? 0.006 : 0));
     d.rotation.x = Math.PI / 2;
   }
+  mergeByMaterial(tilt);
   shadowed(root);
   return { root, tilt };
+}
+
+// replace a group's meshes by one mesh per material, each part baked where it stood in the group
+function mergeByMaterial(group) {
+  const byMat = new Map();
+  for (const m of group.children.slice()) {
+    if (!m.isMesh) continue;
+    m.updateMatrix();
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    m.geometry.dispose();
+    geo.applyMatrix4(m.matrix);
+    geo.deleteAttribute('uv');   // (no part has a texture)
+    if (!byMat.has(m.material)) byMat.set(m.material, []);
+    byMat.get(m.material).push(geo);
+    group.remove(m);
+  }
+  for (const [mat, geos] of byMat) {
+    const merged = mergeGeometries(geos);
+    for (const g of geos) g.dispose();
+    group.add(new THREE.Mesh(merged, mat));
+  }
 }
 
 // the readout above a dummy: its armour and what it has taken
@@ -195,6 +229,7 @@ export class Dummy extends Unit {
     this.game.scene.remove(this.mesh);
     this.label.tex.dispose();
     this.label.sp.material.dispose();
+    this.mesh.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });   // (its own merged shapes; the materials are shared)
   }
 }
 

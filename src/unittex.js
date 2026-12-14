@@ -54,13 +54,30 @@ const FACES = [
 
 // (the faces are painted at twice the emblems' resolution: a hero's face is looked at from a couple of metres)
 const FCELL = 128;
-let faceTex = null;
+// The strip is painted a row at a time: about a second of work on a quick machine, so the menu paints it in small slices while it waits
+// (warmFaceAtlas, main.js) and the first soldier drawn in a match finds it ready instead of holding up the match's first frame.
+let faceTex = null, faceData = null, faceRow = 0;
 export function faceAtlas() {
   if (faceTex) return faceTex;
-  const W = FCELL * FACE_CELLS, data = new Uint8Array(W * FCELL * 4);
-  for (let c = 0; c < FACE_CELLS; c++) {
+  while (faceRow < FACE_CELLS * FCELL) paintFaceRow();
+  faceTex = makeTexture(faceData, FCELL);
+  return faceTex;
+}
+// paint rows for up to `ms` milliseconds; true once the whole strip is painted
+export function warmFaceAtlas(ms = 6) {
+  const t0 = performance.now();
+  while (faceRow < FACE_CELLS * FCELL) { paintFaceRow(); if (performance.now() - t0 > ms) break; }
+  return faceRow >= FACE_CELLS * FCELL;
+}
+const SIDES = [-1, 1];
+function paintFaceRow() {
+  const W = FCELL * FACE_CELLS;
+  if (!faceData) faceData = new Uint8Array(W * FCELL * 4);
+  const data = faceData, c = Math.floor(faceRow / FCELL), y = faceRow % FCELL;
+  faceRow++;
+  {
     const f = FACES[c];
-    for (let y = 0; y < FCELL; y++) {
+    {
       for (let x = 0; x < FCELL; x++) {
         const u = (x + 0.5) / FCELL, v = (y + 0.5) / FCELL, su = Math.abs(u - 0.5);
         let r = 1, g = 0, b = 0, a = 0;
@@ -73,13 +90,13 @@ export function faceAtlas() {
         r -= 0.12 * cov(Math.abs(su - 0.085) - 0.014, 0.05) * clamp01((v - 0.36) / 0.05) * clamp01((0.56 - v) / 0.08);
         r -= 0.12 * cov(sdEll(u, v, 0.5, 0.345, 0.07, 0.035), 0.04);
         // the folds from the nose's wings to the corners of the mouth, the shadow under the lower lip, the philtrum
-        for (const s of [-1, 1]) r -= (0.07 + 0.06 * f.age) * cov(sdSeg(u, v, 0.5 + s * 0.085, 0.37, 0.5 + s * (f.mw + 0.035), 0.24, 0.006), 0.03);
+        for (const s of SIDES) r -= (0.07 + 0.06 * f.age) * cov(sdSeg(u, v, 0.5 + s * 0.085, 0.37, 0.5 + s * (f.mw + 0.035), 0.24, 0.006), 0.03);
         r -= 0.12 * cov(sdEll(u, v, 0.5, 0.195, 0.08, 0.022), 0.03);
         r -= 0.05 * cov(sdEll(u, v, 0.5, 0.29, 0.018, 0.035), 0.02);
         // the lips a little darker and redder than the skin round them (R shades it; the mouth's line is a dark detail)
         r -= 0.1 * cov(sdEll(u, v, 0.5, 0.238, f.mw * 0.95, 0.032), 0.015);
         // eyes
-        for (const s of [-1, 1]) {
+        for (const s of SIDES) {
           const ex = 0.5 + s * 0.18, ey = 0.555;
           // (an almond, mostly iris, under a heavy upper lid: small staring whites read as a cartoon)
           const eye = Math.max(sdEll(u, v, ex, ey, 0.074 * f.eye, 0.03 * f.eye), sdEll(u, v, ex, ey - 0.05 * f.eye, 0.11 * f.eye, 0.068 * f.eye));
@@ -100,7 +117,7 @@ export function faceAtlas() {
         }
         if (f.age > 0) for (let k = 0; k < 2; k++) a = Math.max(a, 0.14 * f.age * cov(Math.abs(v - (0.79 + k * 0.045)) - 0.0025, 0.006) * cov(su - 0.2, 0.05));   // the brow's lines
         // nostrils and mouth
-        for (const s of [-1, 1]) a = Math.max(a, 0.55 * cov(sdEll(u, v, 0.5 + s * 0.05, 0.36, 0.019, 0.011), 0.01));
+        for (const s of SIDES) a = Math.max(a, 0.55 * cov(sdEll(u, v, 0.5 + s * 0.05, 0.36, 0.019, 0.011), 0.01));
         const my = 0.235 + f.mc * (1 - Math.pow((u - 0.5) / f.mw, 2));
         if (su < f.mw) a = Math.max(a, 0.62 * cov(Math.abs(v - my) - 0.005, 0.008) * clamp01((f.mw - su) / 0.02));
         // stubble and moustache
@@ -110,12 +127,12 @@ export function faceAtlas() {
         }
         g = Math.max(g, 0.45 * cov(sdEll(u, v, 0.5, 0.275, 0.12, 0.025), 0.03));                  // moustache shadow
         if (f.scar) { a = Math.max(a, 0.5 * cov(sdSeg(u, v, 0.67, 0.72, 0.56, 0.42, 0.006), 0.008)); r -= 0.08 * cov(sdSeg(u, v, 0.67, 0.72, 0.56, 0.42, 0.014), 0.01); }
-        if (f.paint === 1) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) a = Math.max(a, 0.78 * cov(sdSeg(u, v, 0.5 + s * (0.16 + k * 0.05), 0.47, 0.5 + s * (0.2 + k * 0.05), 0.26, 0.012), 0.01));
+        if (f.paint === 1) for (const s of SIDES) for (let k = 0; k < 3; k++) a = Math.max(a, 0.78 * cov(sdSeg(u, v, 0.5 + s * (0.16 + k * 0.05), 0.47, 0.5 + s * (0.2 + k * 0.05), 0.26, 0.012), 0.01));
         if (f.paint === 2) { a = Math.max(a, 0.78 * cov(Math.abs(v - 0.555) - 0.06, 0.01)); a = Math.max(a, 0.6 * cov(sdSeg(u, v, 0.5, 0.5, 0.5, 0.88, 0.02), 0.01)); }
         if (f.kind === 'orc') {
           // dull eyes (little white), deep lines from the nose, the lower fangs' tips standing over the lip
           b *= 0.35;
-          for (const s of [-1, 1]) {
+          for (const s of SIDES) {
             a = Math.max(a, 0.5 * cov(sdSeg(u, v, 0.5 + s * 0.07, 0.44, 0.5 + s * 0.2, 0.25, 0.008), 0.02));
             b = Math.max(b, 0.9 * cov(sdEll(u, v, 0.5 + s * 0.14, 0.255, 0.018, 0.035), 0.01));
           }
@@ -125,7 +142,7 @@ export function faceAtlas() {
           // teeth bared in two rows with dark gaps, the cheeks hollow and the temples sunk
           g = 0; b = 0; a = 0;
           r = 1 - 0.28 * clamp01((su - 0.3) / 0.2) - 0.22 * clamp01((0.18 - v) / 0.18);
-          for (const s of [-1, 1]) {
+          for (const s of SIDES) {
             const sk = sdEll(u, v, 0.5 + s * 0.17, 0.56, 0.1, 0.085);
             a = Math.max(a, 0.92 * cov(sk, 0.03));
             r -= 0.25 * cov(sdEll(u, v, 0.5 + s * 0.2, 0.36, 0.09, 0.07), 0.08);   // the hollow under the cheekbone
@@ -144,8 +161,6 @@ export function faceAtlas() {
       }
     }
   }
-  faceTex = makeTexture(data, FCELL);
-  return faceTex;
 }
 
 // emblems (the houses' own): 0 a tower, 1 crossed swords, 2 an oak, 3 a sun, 4 a skull, 5 a cross, 6 a chevron, 7 a star

@@ -1556,6 +1556,11 @@ mock room API; testing the claude.ai integration itself requires an authenticate
   lord was kept in the shape every soldier shares, and held his whole world).
 - Grass regrows a slice at a time across frames, effect shaders are compiled at match start, and soldier
   models are prepared in the background during the preparation minute, so nothing stutters on first use.
+- The soldiers' face strip (twelve painted faces, `src/unittex.js`) is painted a row at a time in the main menu's idle moments
+  (`warmFaceAtlas`, started in `src/main.js`), so the first match after the page opens no longer starts with a frame of a second
+  or more (0.6 to 4.6 s in a headless browser on a busy machine) while it is painted; a match started at once finishes it then.
+- The practice yard's dummies are one mesh per material each (the parts that rock together are merged, the materials shared), not
+  fourteen meshes drawn twice (scene and shadow map): the yard drew about 590 to 875 draw calls before, more than a whole battle.
 - Online, other players and soldiers are interpolated between the host's updates for smooth movement (each keeps its last
   four updates on a smoothed clock, since the view is shown further back than the gap between two updates: `src/interpolation.js`),
   and shop purchases show instantly while the host confirms them.

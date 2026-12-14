@@ -35,6 +35,7 @@ import { sanitizeWar, warHills, menuPlan, planOf } from './warmode.js';
 import { SPECIALTY, isSpecialty, setSpecialWorld, specialRaces } from './specialty.js';
 import { initSpecialMenu, showSpecialPick, showSpecialRace } from './specialui.js';
 import { FramePacer } from './framepace.js';
+import { warmFaceAtlas } from './unittex.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -139,6 +140,16 @@ try {
 }
 $('loading').classList.add('hidden');
 $('menu').classList.remove('hidden');
+// Work the first match would otherwise do in its first frame, done in small slices while the menu waits (a slice in each idle moment, or every
+// 50 ms where the browser has no idle callbacks): the soldiers' face strip (unittex.js). A match that starts sooner finishes it at once.
+{
+  const idle = window.requestIdleCallback ? (fn) => window.requestIdleCallback(fn, { timeout: 200 }) : (fn) => setTimeout(fn, 50);
+  const slice = (dl) => {
+    const ms = dl && dl.timeRemaining && !dl.didTimeout ? Math.max(2, Math.min(8, dl.timeRemaining())) : 4;
+    if (!warmFaceAtlas(ms)) idle(slice);
+  };
+  idle(slice);
+}
 // the profiler overlay (` or ?perf) and the benchmark (window.__bench): nothing is hooked until the overlay is switched on
 initPerf({ renderer, getGame: () => game, render: () => gfx.renderFrame(1 / 60), host: gfx });
 
