@@ -5,6 +5,17 @@
 
 export const UPDATES = [
   {
+    id: 23,
+    title: 'Sharper world',
+    items: [
+      'Far mountainsides in their own shade no longer crawl with sunny stripes and stair-steps as you move.',
+      'Your own Ultimates and wards no longer blind you: the Knight plants his Banner at his shield side instead of through his own eyes (its cloth covered the whole screen), the columns of light round a hero fade near his own eyes, the Mage\'s Frost Ward is only a faint shimmer from inside, and the Berserker\'s embers rise round his waist, not across his aim.',
+      'Steel looks like steel in your hands: swords, axes and shield rims no longer mirror the blue sky like paint. The back of your shield is plain wood, not a near-black slab.',
+      'The practice dummies\' boards no longer draw over your own weapon.',
+      'Two Orc sigils redrawn to read at a glance on a lobby chip (the Fanged Maw and the Jagged Axe), and the lobby names the sigil a race lord flies when he has not chosen one (it said "House emblem").',
+    ],
+  },
+  {
     id: 21,
     title: 'Balance pass',
     items: [

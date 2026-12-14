@@ -393,7 +393,8 @@ the same button twice, or Enter and the button, is one press (`connect` in `src/
   - **Cleric: Sanctuary**: a dome and circle of golden light 10 m round you for 5 s, with a soft hum: no one of your side inside it,
     hero or soldier (co-op allies too), can be brought below 1 health. A chime when it ends.
   - **Knight: Banner of the Realm**: you plant your house's banner where you stand (a pole with a gold finial and your arms on a
-    hanging cloth that stirs in the wind, a ring in your colour round it) for 12 s. Allies within 10 m of it heal over time (heroes
+    hanging cloth that stirs in the wind, a ring in your colour round it, centred where you stood) for 12 s. The banner itself goes
+    into the ground at your shield side, a little ahead, so its cloth never hangs in front of your own eyes or your aim. Allies within 10 m of it heal over time (heroes
     2.5% of their health a second, soldiers 4%; they glint green), and enemies inside the ring move 40% slower (a cold mist at their
     feet). Bots and the computer's Knight lords plant it where the fight is thick and their side is in it, or when hard pressed.
   - **Ranger: Rain of Fire**: hold Z for a great circle (12 m) up to 85 m away, let go and a flight of burning arrows climbs from the

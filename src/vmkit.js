@@ -209,7 +209,9 @@ export function shieldGeometry(o) {
   const sty = SHIELD_STYLE[o.cls] || SHIELD_STYLE.knight;
   const rimP = o.cls === 'knight' && o.lv >= 1 ? PAINT.gold : sty.rim, bossP = sty.boss, white = paint(0xffffff, 0, 0.55, 0);
   m.at(0, 0, 0, 0, 0, 0, sty.k);   // (the whole shield, a little smaller for the lighter classes)
-  const back = PAINT.woodDark, strap = PAINT.leather;
+  // (the back is plain wood, not the dark stain: it fills a quarter of the screen at rest and a third when raised, and the near-black slab
+  // it made weighed the view down and hid the leather strap and grip against it)
+  const back = PAINT.wood, strap = PAINT.leather;
   let shape, rimPts, half, bossAt = [0, 0];
   const knight = o.cls === 'knight';   // (the Knight always carries the tall kite: rounded at the top, its point near the knee)
   if (o.lv === 0 && !knight) {

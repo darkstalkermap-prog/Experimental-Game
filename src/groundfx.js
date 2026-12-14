@@ -147,6 +147,10 @@ void main() {
   float fade = 1.0 - smoothstep(0.8, 1.0, k);
   float pulse = 0.88 + 0.12 * sin(uAge * 7.0);
   float a = (fres * 0.75 + grid * (0.12 + 0.3 * fres) + scan * fres + 0.04) * appear * fade * pulse;
+  // A dome worn round a hero (the Mage's Frost Ward, 2 m) puts its own camera inside it: its grid hung over the whole view for the eight
+  // seconds it lasts. Its near wall keeps a tenth of its light for him (enough to know it is up); from a few metres off, and to
+  // everyone else, it is as it was. (A dome 10 m round, the Sanctuary, is far enough off to stay whole.)
+  a *= mix(0.1, 1.0, smoothstep(1.5, 4.0, length(vV)));
   vec3 c = mix(uColor, vec3(1.0), fres * 0.4 + grid * 0.2);
   gl_FragColor = vec4(c * uStrength, clamp(a, 0.0, 1.0));
   #include <tonemapping_fragment>
@@ -173,6 +177,10 @@ void main() {
   float streak = 0.72 + 0.28 * sin(y * 36.0 - uAge * 26.0 + vUv.x * 18.0);
   float env = pow(1.0 - k, 1.6) * smoothstep(0.0, 0.05, k);
   float a = pow(facing, 1.3) * along * streak * env;
+  // A pillar rises round the hero who called it, so his own camera stands inside it, where every bit of the wall faces him: it filled the
+  // whole screen with a white glare for a second. The wall fades out within a couple of metres of the eye; the column still shows
+  // rising overhead and to everyone else.
+  a *= smoothstep(0.8, 2.6, length(vV));
   vec3 c = mix(uColor, vec3(1.0), pow(facing, 3.0) * 0.7);
   gl_FragColor = vec4(c * uStrength, clamp(a, 0.0, 1.0));
   #include <tonemapping_fragment>

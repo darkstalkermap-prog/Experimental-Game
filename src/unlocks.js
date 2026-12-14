@@ -44,10 +44,10 @@ export const RACE_SIGILS = {
     { id: 'ingot', name: 'Ingots', blurb: 'Bars of metal stacked.' },
   ],
   orc: [
-    { id: 'maw', name: 'Fanged Maw', blurb: 'Gaping jaws full of teeth.' },
+    { id: 'maw', name: 'Fanged Maw', blurb: 'Gaping jaws, two great fangs down and two tusks up.' },
     { id: 'cleavers', name: 'Crossed Cleavers', blurb: 'Two broad cleavers crossed.' },
     { id: 'brokenskull', name: 'Broken Skull', blurb: 'A skull split by a blow.' },
-    { id: 'waraxe', name: 'Jagged Axe', blurb: 'A war-axe with a toothed bit.' },
+    { id: 'waraxe', name: 'Jagged Axe', blurb: 'A war-axe, a bite hacked out of its broad bit.' },
     { id: 'clawslash', name: 'Claw Slash', blurb: 'Three slashes torn down the field.' },
     { id: 'tusk', name: 'Great Tusk', blurb: 'A curved tusk bound with a thong.' },
   ],

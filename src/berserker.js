@@ -394,13 +394,16 @@ function unstopLookStep(A, e, dt) {
   e.t += dt;
   if (e.t > UNSTOP.time + 0.2 || !w || w.alive === false || !((w.buffs && w.buffs.has && w.buffs.has('unstop')) || w.netBig) && e.t > 0.5) return false;
   const k = w.bigK || 0;
+  // (on his own screen the embers rise from lower and wider round him and the glow sits at his waist: at his eyes they were great
+  // orange blots drifting across the middle of the view, the aim among them)
+  const own = w === A.g.player, r0 = own ? 0.8 : 0.4, h0 = own ? 0.2 : 0.4, hk = own ? 0.6 : 1.6;
   e.acc += dt;
   while (e.acc > 0.07) {
     e.acc -= 0.07;
-    const a = Math.random() * Math.PI * 2, r = (0.4 + Math.random() * 0.5) * (1 + k);
-    fx.fireTrail(V2.set(w.pos.x + Math.cos(a) * r, w.pos.y + (0.4 + Math.random() * 1.6) * (1 + k), w.pos.z + Math.sin(a) * r));
+    const a = Math.random() * Math.PI * 2, r = (r0 + Math.random() * 0.5) * (1 + k);
+    fx.fireTrail(V2.set(w.pos.x + Math.cos(a) * r, w.pos.y + (h0 + Math.random() * hk) * (1 + k), w.pos.z + Math.sin(a) * r));
   }
-  if (Math.random() < dt * 5) fx.flash(V2.set(w.pos.x, w.pos.y + 1.6 * (1 + k), w.pos.z), A.col.set(0xff4a20), 3 + 2 * k, 0.25, 0.5);
+  if (Math.random() < dt * 5) fx.flash(V2.set(w.pos.x, w.pos.y + (own ? 0.5 : 1.6) * (1 + k), w.pos.z), A.col.set(0xff4a20), 3 + 2 * k, 0.25, 0.5);
   return true;
 }
 

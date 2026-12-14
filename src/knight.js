@@ -392,10 +392,10 @@ const KNIGHT_SHOW = {
 
   // Banner of the Realm: the banner comes down and is planted; a ring in the house's colour round it
   realmbanner(ctx) {
-    const { A, g, at, who, house } = ctx, gf = A.gfx, fx = g.fx;
+    const { A, g, at, who, house, dir } = ctx, gf = A.gfx, fx = g.fx;
     const team = who ? who.team : nearestTeam(g, at);
     const b = A.bannerPool && (A.bannerPool.find((x) => !x.on) || A.bannerPool.reduce((a, x) => (x.t > a.t ? x : a)));
-    if (b) plantBanner(g, b, at, team, who);
+    if (b) plantBanner(g, b, at, team, who, dir);
     const tint = house || COL.set(TEAM_COLORS[team] ?? 0xffffff).clone();
     gf.glyph('rune', at.x, at.y, at.z, B.radius, 0xffe6a0, B.time, { arms: 8, team: tint, strength: 1.5 });
     gf.glyph('shock', at.x, at.y, at.z, B.radius * 1.15, 0xfff0c8, 0.9, { team: tint, strength: 1.8 });
@@ -575,10 +575,15 @@ function makeBanner(g, M) {
   for (const o of [pole, bar, tip, knob, cloth]) o.castShadow = true;
   grp.visible = false;
   g.scene.add(grp);
-  return { grp, cloth, mat, base, on: false, t: 0, at: new THREE.Vector3(), H };
+  return { grp, cloth, mat, base, on: false, t: 0, at: new THREE.Vector3(), H, px: 0, pz: 0, y0: 0 };
 }
 
-function plantBanner(g, b, at, team, who) {
+// It is planted at his shield side, a little ahead (`dir`, his aim; only the look: the Banner's ring stays centred on where he stood).
+// Planted where he stood, the pole ran through his own eyes and the cloth hung a hand's breadth in front of them, a wall of his colour
+// over the whole screen for the twelve seconds; straight in front of him it still hid his aim. At his side it is just out of his view
+// until he turns to it.
+const PLANT_SIDE = 1.5, PLANT_AHEAD = 0.5;
+function plantBanner(g, b, at, team, who, dir) {
   const M = materials(), col = TEAM_COLORS[team] ?? TEAM_COLORS[0];
   const arms = who && who.arms;
   b.mat.map = arms && isCustom(arms) ? customBanner(col, team, arms) : (M.banners[team] || M.banners[0]).map;
@@ -586,8 +591,12 @@ function plantBanner(g, b, at, team, who) {
   b.on = true; b.t = 0;
   b.at.copy(at);
   b.yaw = who ? who.yaw || 0 : 0;
+  const len = dir ? Math.hypot(dir.x, dir.z) : 0, fx = len > 1e-3 ? dir.x / len : 0, fz = len > 1e-3 ? dir.z / len : 0;
+  b.px = at.x + fx * PLANT_AHEAD + fz * PLANT_SIDE;   // ((fz, -fx): his left, the shield arm's side)
+  b.pz = at.z + fz * PLANT_AHEAD - fx * PLANT_SIDE;
+  b.y0 = g.physics.groundHeight(b.px, b.pz, at.y + 1);
   b.grp.visible = true;
-  b.grp.position.set(at.x, at.y + 3, at.z);
+  b.grp.position.set(b.px, b.y0 + 3, b.pz);
   b.grp.rotation.set(0, b.yaw, 0);
   b.grp.scale.setScalar(1);
 }
@@ -601,12 +610,12 @@ function bannerLookStep(A, e, dt) {
   if (b) {
     b.t = e.t;
     const drop = Math.min(1, e.t / 0.22);
-    let y = e.at.y + 3 * (1 - drop * drop);
+    let y = b.y0 + 3 * (1 - drop * drop);
     if (e.t > B.time - 0.6) y -= (e.t - (B.time - 0.6)) * 6;   // (sinking away)
     b.grp.position.y = y;
     if (!e.landed && drop >= 1) {
       e.landed = true;
-      fx._dust(V1.copy(e.at).setY(e.at.y + 0.2), 22, 1.4, '');
+      fx._dust(V1.set(b.px, b.y0 + 0.2, b.pz), 22, 1.4, '');
       g.audio.play('thud', e.at);
     }
     waveCloth(b, e.t);

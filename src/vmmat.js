@@ -73,6 +73,11 @@ totalEmissiveRadiance += mix(diffuseColor.rgb, vmTint.rgb, vmTint.a) * vPbr.z * 
   vec3 vmL = normalize(vec3(-0.35, 0.55, 0.75));
   float vmW = dot(normal, vmL) * 0.5 + 0.5;
   reflectedLight.indirectDiffuse += material.diffuseColor * vmFill * (vmW * vmW);
+  // The sky map has no ground in it, so iron and steel held in front of the eye mirror open blue sky whichever way they face and read
+  // as blue-painted (the axe's bit, the sword's blade, the shield's rim). The reflection keeps its brightness but loses most of the sky's
+  // colour (a little warmth instead, as of the ground and the light round it).
+  float vmS = dot(reflectedLight.indirectSpecular, vec3(0.299, 0.587, 0.114));
+  reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, vmS * vec3(1.04, 1.0, 0.93), 0.8);
 }`);
   });
   return m;

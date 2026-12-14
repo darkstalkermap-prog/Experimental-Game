@@ -81,7 +81,9 @@ function makeLabel() {
   c.width = 256; c.height = 112;
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  // (depth-tested: a board drawn over everything was drawn over your own weapon too, the dps across the axe's bit; nothing in the yard
+  // stands between you and a dummy's board)
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
   sp.scale.set(2.3, 1.0, 1);
   sp.renderOrder = 10;
   return { sp, c, tex, ctx: c.getContext('2d'), shown: '' };
