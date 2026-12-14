@@ -428,12 +428,12 @@
   #away h4 small { font-family: 'EB Garamond', Georgia, serif; font-size: 14px; color: var(--parch); opacity: 0.8; }
   #away ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 16px; }
   #away li i { font-style: normal; display: inline-block; width: 26px; }
-  #target { position: absolute; left: 50%; top: 116px; transform: translateX(-50%); width: 240px; text-align: center; }
+  #target { position: absolute; left: 50%; top: 116px; transform: translateX(-50%); width: max-content; min-width: 240px; text-align: center; }
   /* (under the panel above it: Hero Mode's score and War Mode's bar are taller than the war modes' #top, and the castle bar takes the same spot) */
   #hud.hero #target { top: 140px; }
   #hud.war #target { top: 128px; }
   #hud:has(#castleBar.on) #target { top: 210px; }
-  #targetName { font-family: Cinzel, serif; font-size: 14px; text-shadow: 0 1px 3px #000; }
+  #targetName { font-family: Cinzel, serif; font-size: 14px; text-shadow: 0 1px 3px #000; white-space: nowrap; }   /* (one line: a long name wrapped over itself) */
   #target .bar { height: 6px; }
   #targetFill { position: absolute; inset: 0; }
   #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 50%, rgba(160,0,0,0.85)); opacity: 0; }
