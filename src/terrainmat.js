@@ -36,6 +36,11 @@ export function setRoads(roads, none = false, ring = 34) {   // (none: War Mode'
 
 const VERT_DECL = `attribute vec3 aBase; attribute vec4 aMask; attribute vec2 aAlt;
 varying vec3 vWPos; varying vec3 vWN; varying vec3 vBase; varying vec4 vMask; varying vec2 vAlt;`;
+// MACRO_BIAS: the broad layers (the hillsides' tussocks, the mountains' plates and gullies, the canopy's crowns) bump the normal metres deep.
+// Read at the mip a pixel would pick, their finest grain still changes from pixel to pixel, and metres of relief over a pixel turned the far
+// slopes facing away from the sun into sunlit stripes and stair-steps that crawled as the view moved. Read this many mips softer, only their
+// broad shapes are left to light (a bias on the read: no extra read).
+const MACRO = '#define MACRO_BIAS 2.0\n';
 const FRAG_DECL = `uniform sampler2D uDetail; uniform sampler2D uNoise; uniform vec4 uRoads[4]; uniform float uRoadExt; uniform float uRing;
 uniform vec3 uPal[17]; uniform vec2 uBiomeK;   // the biome's palette, and x: how strongly the blade strokes show, y: how wet its ground patches are
 #define P_CROWN_GAP uPal[0]
@@ -59,12 +64,13 @@ varying vec3 vWPos; varying vec3 vWN; varying vec3 vBase; varying vec4 vMask; va
 float gBump = 0.0;
 float gWet = 0.0;
 // the detail texture read from above (xz), and on slopes also along x and z, weighted by w (the normal's share of each axis, sharpened):
-// flat ground reads it once, a slope twice; a weight too small to see skips its read
-vec4 triDetail(vec3 P, vec3 w, float s, mat2 r, vec2 o) {
+// flat ground reads it once, a slope twice; a weight too small to see skips its read. b is a mip bias: the broad layers that bump the normal
+// strongly are read a few mips softer (MACRO_BIAS), so only their broad shapes reach the bump (see MACRO_BIAS)
+vec4 triDetail(vec3 P, vec3 w, float s, mat2 r, vec2 o, float b) {
   vec4 c = vec4(0.0);
-  if (w.y > 0.02) c += texture2D(uDetail, r * P.xz * s + o) * w.y;
-  if (w.x > 0.02) c += texture2D(uDetail, r * P.zy * s + o) * w.x;
-  if (w.z > 0.02) c += texture2D(uDetail, r * P.xy * s + o) * w.z;
+  if (w.y > 0.02) c += texture2D(uDetail, r * P.xz * s + o, b) * w.y;
+  if (w.x > 0.02) c += texture2D(uDetail, r * P.zy * s + o, b) * w.x;
+  if (w.z > 0.02) c += texture2D(uDetail, r * P.xy * s + o, b) * w.z;
   return c / max(w.x * step(0.02, w.x) + w.y * step(0.02, w.y) + w.z * step(0.02, w.z), 1e-3);
 }`;
 
@@ -88,8 +94,8 @@ const FRAG_COLOR = `
   vec4 n2 = texture2D(uNoise, p * 0.021 + vec2(0.57, 0.29));
   vec4 n3 = texture2D(uNoise, p * 0.083 + vec2(0.31, 0.93));
   float peb = texture2D(uNoise, p * 0.9).a;
-  vec4 d1 = triDetail(vWPos, tw, 0.43, mat2(1.0, 0.0, 0.0, 1.0), vec2(0.0));
-  vec4 d2 = triDetail(vWPos, tw, 0.117, mat2(0.8, -0.6, 0.6, 0.8), vec2(0.37, 0.11));
+  vec4 d1 = triDetail(vWPos, tw, 0.43, mat2(1.0, 0.0, 0.0, 1.0), vec2(0.0), 0.0);
+  vec4 d2 = triDetail(vWPos, tw, 0.117, mat2(0.8, -0.6, 0.6, 0.8), vec2(0.37, 0.11), 0.0);
 
   // grass: the colour baked into the vertices, broken up by tufts of blades near by and by the coarse layer farther out
   float gv = d1.r * (0.55 + d2.r * 0.9) * 1.5;
@@ -98,7 +104,7 @@ const FRAG_COLOR = `
   // tussocks and hollows a few metres across (the soil channel's clods on a 28 m tile): what gives a hillside 40 to 400 m off its texture
   // and its relief, where the finer layers have averaged out to their mean
   float hillK = smoothstep(20.0, 70.0, dist) * (1.0 - smoothstep(350.0, 700.0, dist));
-  vec4 dm = hillK > 0.0 ? texture2D(uDetail, mat2(0.6, -0.8, 0.8, 0.6) * p * 0.035 + vec2(0.71, 0.43)) : vec4(0.5);
+  vec4 dm = hillK > 0.0 ? texture2D(uDetail, mat2(0.6, -0.8, 0.8, 0.6) * p * 0.035 + vec2(0.71, 0.43), MACRO_BIAS) : vec4(0.5);
   far *= 1.0 + (dm.g - 0.5) * 0.5 * hillK * uBiomeK.x;
   vec3 col = vBase * mix(far, mix(far, 0.42 + 0.7 * gv, strokes), uBiomeK.x);
   float bump = ((d1.r - 0.5) * 0.06 * strokes * bumpK + (d2.r - 0.5) * 0.04 * midK + (dm.g - 0.5) * 0.7 * hillK) * uBiomeK.x;
@@ -106,8 +112,8 @@ const FRAG_COLOR = `
   // the foot of the mountains: a canopy of round crowns, lit like real tree tops through the bump
   float canopy = vMask.w;
   if (canopy > 0.002) {   // (only on the foot of the mountains: everywhere else the two reads below would be thrown away)
-    vec4 c1 = triDetail(vWPos, tw, 0.0278, mat2(1.0, 0.0, 0.0, 1.0), vec2(0.0));
-    vec4 c2 = triDetail(vWPos, tw, 0.0091, mat2(0.6, 0.8, -0.8, 0.6), vec2(0.21, 0.67));
+    vec4 c1 = triDetail(vWPos, tw, 0.0278, mat2(1.0, 0.0, 0.0, 1.0), vec2(0.0), MACRO_BIAS * 0.5);
+    vec4 c2 = triDetail(vWPos, tw, 0.0091, mat2(0.6, 0.8, -0.8, 0.6), vec2(0.21, 0.67), 0.0);
     float dome = c1.a * (0.5 + c2.a);
     vec3 canopyCol = mix(P_CROWN_GAP, P_CROWN_TOP, smoothstep(0.05, 0.8, dome)) * (0.7 + 0.6 * n2.g);
     col = mix(col, canopyCol, canopy);
@@ -167,7 +173,7 @@ const FRAG_COLOR = `
     if (topW > 0.001) rU = texture2D(uDetail, p * 0.23);
     vec4 rk = mix(rS, rU, topW);
     // the mountain's own scale: plates, gullies and ridges 80 m across, so a far face is not a flat grey (its texels are metres wide: no grain)
-    vec4 rL = triDetail(vWPos, tw, 0.012, mat2(0.8, 0.6, -0.6, 0.8), vec2(0.53, 0.19));
+    vec4 rL = triDetail(vWPos, tw, 0.012, mat2(0.8, 0.6, -0.6, 0.8), vec2(0.53, 0.19), MACRO_BIAS);
     float farK = smoothstep(30.0, 180.0, dist);
     rk.b = mix(rk.b, rL.b, farK * 0.6);
     float band = smoothstep(-0.6, 0.6, sin(y * 0.41 + n1.r * 11.0 + n2.g * 4.0 + dot(p, vec2(0.03, 0.02))));
@@ -199,6 +205,11 @@ const FRAG_NORMAL = `
   vec3 r1 = cross(dpdy, normal), r2 = cross(normal, dpdx);
   float det = dot(dpdx, r1);
   vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+#if NUM_DIR_LIGHTS > 0
+  // A slope turned away from the sun gets no relief: there the bump could only tip odd pixels toward the sun, and a far mountainside in its
+  // own shade lit up in sunny stripes that crawled as the view moved (the sky's light there is soft and gains nothing from the bump).
+  grad *= smoothstep(-0.08, 0.3, dot(normal, directionalLights[0].direction));
+#endif
   normal = normalize(abs(det) * normal - grad * 0.8);
 }
 `;
@@ -235,7 +246,7 @@ const LITE_COLOR = `
 #ifdef LITE_TWO
   // tussocks and hollows a few metres across, for the hillsides of the middle distance (see the splat shader)
   float hillK = smoothstep(20.0, 70.0, dist) * (1.0 - smoothstep(350.0, 700.0, dist));
-  vec4 dm = hillK > 0.0 ? texture2D(uDetail, mat2(0.6, -0.8, 0.8, 0.6) * p * 0.035 + vec2(0.71, 0.43)) : vec4(0.5);
+  vec4 dm = hillK > 0.0 ? texture2D(uDetail, mat2(0.6, -0.8, 0.8, 0.6) * p * 0.035 + vec2(0.71, 0.43), MACRO_BIAS) : vec4(0.5);
   gm *= 1.0 + (dm.g - 0.5) * 0.5 * hillK * uBiomeK.x;
 #endif
   float sm = mix(1.0, (0.7 + 0.6 * d1.g) * (0.85 + 0.3 * d2.g), max(near, 0.6 * midK));
@@ -251,7 +262,7 @@ const LITE_COLOR = `
 #endif
 #ifdef LITE_TWO
   if (rock > 0.01) {   // the mountain's own scale on bare rock: plates and gullies 80 m across (see the splat shader)
-    vec4 rL = texture2D(uDetail, mat2(0.8, 0.6, -0.6, 0.8) * p * 0.012 + vec2(0.53, 0.19));
+    vec4 rL = texture2D(uDetail, mat2(0.8, 0.6, -0.6, 0.8) * p * 0.012 + vec2(0.53, 0.19), MACRO_BIAS);
     diffuseColor.rgb *= mix(1.0, (0.6 + 0.8 * rL.g) * (1.0 - 0.4 * smoothstep(0.55, 0.9, rL.b)), rock);
     gBump += ((rL.b - 0.5) * 4.5 + (rL.g - 0.5) * 2.5) * rock;
   }
@@ -273,7 +284,7 @@ export function terrainMaterial(level) {
         .replace('#include <common>', '#include <common>\nattribute vec2 aAlt; varying vec3 vWPos; varying vec3 vWN; varying vec2 vAlt;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWPos = position; vWN = normal; vAlt = aAlt;   // (x: the bare mountain above the trees)');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + LITE_DECL)
+        .replace('#include <common>', '#include <common>\n' + MACRO + LITE_DECL)
         .replace('#include <color_fragment>', LITE_COLOR);
       if (level === 1) shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + LITE_NORMAL);
     });
@@ -287,7 +298,7 @@ export function terrainMaterial(level) {
         .replace('#include <common>', '#include <common>\n' + VERT_DECL)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWPos = position; vWN = normal; vBase = aBase; vMask = aMask; vAlt = aAlt;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + FRAG_DECL)
+        .replace('#include <common>', '#include <common>\n' + MACRO + FRAG_DECL)
         .replace('#include <color_fragment>', FRAG_COLOR)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.1, gWet);   // (ponds and ice shine)')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FRAG_NORMAL);
