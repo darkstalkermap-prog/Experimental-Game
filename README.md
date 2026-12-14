@@ -1101,8 +1101,9 @@ archers) on its hill, on the march and in the charge, and once his men are at gr
 what reaches him or is at grips with them beside him (9 m), not the army beyond; a Ranger general stands further back with her
 bow. Below 40% of his health he falls back behind his archers and mends there as a hero does (4 health a second after 8 s
 unhurt, the Cleric's faster) until he has 75% again. His abilities pick their fights (`src/lordkit.js`): a Knight calls a
-Challenge only with at least as many of his men as foes within its 12 m, a Berserker leaps only where four of his men are
-fighting and with 60% of his health, and leaps back to his lines when he is caught below 40% with foes on him. Before, a
+Challenge only with at least as many of his men as foes within its 12 m, a Berserker leaps only with 70% of his health, where
+his men outnumber the foes and out of reach of the enemy's bows (one who leapt in at the clash was shot down by their archers in
+seconds), and leaps back to his lines when he is caught below 40% with foes on him. Before, a
 general went in with the first charge and fell alone among the enemy: Knights and Berserkers within 10 s of the clash.
 GENERALS_TABLE Each general has a temper that follows the army it bought: a balanced army is *steady*, a host of footmen
 *bold* (charges from further, never waits), a mass of bows an *archer's* general (waits on its hill longest), a horde of riders a

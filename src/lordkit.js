@@ -427,7 +427,7 @@ export class LordKit {
       }
       case 'berserker': {
         if (r && war && hpf < 0.4 && n.c5 >= 2 && this.leapOut()) break;
-        if (r && hpf > (war ? 0.6 : 0.35) && !u.buffs.has('whirl') && this.leapIn(4 + need)) break;
+        if (r && hpf > (war ? 0.7 : 0.35) && !u.buffs.has('whirl') && this.leapIn(4 + need)) break;
         const o = q && execTarget(this, u);   // Execute: a foe in reach low enough to die of it, else a rival hero at hand
         if (o) { u.yaw = Math.atan2(o.pos.x - u.pos.x, o.pos.z - u.pos.z); this.cast('q', this.look()); }
         break;
@@ -512,7 +512,9 @@ export class LordKit {
     const x = best.pos.x + (best.vel ? best.vel.x * T : 0), z = best.pos.z + (best.vel ? best.vel.z * T : 0);
     const plan = A.leapPlan(u, u.pos, V3.set(x, best.pos.y, z));
     if (!plan || Math.hypot(plan.to.x - x, plan.to.z - z) > LEAP.radius * 0.8) return false;   // (a wall in the way: he walks round)
-    if (this.g.war && this.support(plan.to.x, plan.to.z, 10) < 4) return false;   // (a general leaps where his men are fighting, not alone into an army)
+    // (a general leaps where his men are fighting and outnumber the foes, not alone into an army, and not under the enemy's bows: a lord who
+    // leapt in at the clash was shot down by their archers in seconds)
+    if (this.g.war && (this.support(plan.to.x, plan.to.z, 8) < Math.max(5, this.countAt(plan.to.x, plan.to.z, 8)) || this.bowsAt(plan.to.x, plan.to.z, 46) >= 6)) return false;
     u.yaw = Math.atan2(x - u.pos.x, z - u.pos.z);
     return this.cast('r', this.look(), plan.to.clone());
   }
@@ -528,6 +530,13 @@ export class LordKit {
     if (!plan) return false;
     u.yaw = Math.atan2(dx, dz);
     return this.cast('r', this.look(), plan.to.clone());
+  }
+
+  // foes with bows (archers, a Ranger) within r m of a point, of those he sees
+  bowsAt(x, z, r) {
+    let c = 0;
+    for (const o of this.foes) if (o.ranged && Math.hypot(o.pos.x - x, o.pos.z - z) < r) c++;
+    return c;
   }
 
   // his own men (not engines) within r m of a point
