@@ -16,6 +16,14 @@ export const UPDATES = [
     ],
   },
   {
+    id: 22,
+    title: 'Smoother battles',
+    items: [
+      'The first battle after opening the game starts without a freeze: the soldiers\' faces are painted while you are on the main menu.',
+      'The practice yard\'s training dummies cost a fraction of what they did to draw, so the yard runs smoothly on slower computers.',
+    ],
+  },
+  {
     id: 21,
     title: 'Balance pass',
     items: [
